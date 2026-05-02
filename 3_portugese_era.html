@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portuguese India: Master Timeline</title>
+
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f172a, #1e293b);
+            color: white;
+            text-align: center;
+            margin: 0;
+            padding: 20px;
+        }
+
+        h1 { color: gold; text-shadow: 2px 2px 4px rgba(0,0,0,0.5); margin-bottom: 5px; }
+        .subtitle { color: #cbd5e1; margin-bottom: 100px; font-size: 0.9rem; }
+
+        .timeline-container {
+            margin: 150px auto; 
+            width: 95%;
+            max-width: 1400px;
+            position: relative;
+        }
+
+        .timeline {
+            position: relative;
+            width: 100%;
+            height: 14px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+        }
+
+        .segment {
+            position: absolute;
+            height: 100%;
+            background: #444;
+            cursor: not-allowed;
+            border-radius: 4px;
+            transition: all 0.3s;
+            z-index: 1;
+        }
+
+        .segment.active {
+            cursor: pointer;
+            background: #64748b;
+        }
+
+        .segment:hover.active {
+            background: gold;
+            box-shadow: 0 0 15px gold;
+        }
+
+        .year-point {
+            position: absolute;
+            top: -5px;
+            width: 22px;
+            height: 22px;
+            background: white;
+            border-radius: 50%;
+            border: 3px solid gold;
+            cursor: pointer;
+            z-index: 5;
+            transition: transform 0.2s;
+        }
+
+        .year-point:hover { transform: scale(1.3); }
+
+        .special-point {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            background: #3498db; 
+            border-radius: 50%;
+            border: 2px solid white;
+            cursor: pointer;
+            z-index: 6;
+            box-shadow: 0 0 8px #3498db;
+        }
+
+        .disabled {
+            pointer-events: none;
+            opacity: 0.5;
+            filter: grayscale(1);
+        }
+
+        .guessed-locked {
+            border: 2px solid #2ecc71 !important;
+            box-shadow: 0 0 10px #2ecc71 !important;
+        }
+
+        .correct { background: #2ecc71 !important; box-shadow: 0 0 12px #2ecc71; }
+        .wrong { background: #e74c3c !important; box-shadow: 0 0 12px #e74c3c; }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(15, 23, 42, 0.98);
+            padding: 30px;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 550px;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.8), 0 0 15px gold;
+            z-index: 1000;
+            border: 1px solid gold;
+        }
+
+        #infoTitle {
+            color: gold;
+            font-size: 24px;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            border-bottom: 2px solid rgba(255, 215, 0, 0.2);
+            padding-bottom: 10px;
+        }
+
+        #infoBox {
+            text-align: left;
+            line-height: 1.8;
+            font-size: 16px;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 20px;
+            border-radius: 8px;
+            border-left: 5px solid gold;
+        }
+
+        input {
+            padding: 12px;
+            width: 85%;
+            background: #0f172a;
+            border: 1px solid gold;
+            color: white;
+            border-radius: 5px;
+            margin-bottom: 10px;
+            font-size: 1rem;
+        }
+
+        button {
+            padding: 10px 25px;
+            background: gold;
+            border: none;
+            border-radius: 5px;
+            font-weight: bold;
+            cursor: pointer;
+            text-transform: uppercase;
+        }
+
+        .year-label {
+            position: absolute;
+            font-size: 13px;
+            color: gold;
+            transform: translateX(-50%);
+            white-space: nowrap;
+            font-weight: bold;
+            text-shadow: 1px 1px 2px black;
+        }
+        .year-label.top { top: -45px; }
+        .year-label.bottom { top: 35px; }
+
+        .result { margin: 10px 0; font-weight: bold; font-size: 1.2rem; }
+    </style>
+</head>
+
+<body>
+
+    <h1>Portuguese Settlements in India</h1>
+    <div class="subtitle">Spaced Timeline: Early 1500s expanded for clarity. To unlock Blue Points, type the full event string.</div>
+
+    <div class="timeline-container">
+        <div class="timeline" id="unifiedTimeline"></div>
+    </div>
+
+    <!-- Guessing Modal -->
+    <div class="modal" id="modal">
+        <h3 id="modalTitle"></h3>
+        <input id="answer" placeholder="e.g. 1498 = Vasco da Gama">
+        <div class="result" id="result"></div>
+        <button onclick="closeModal()">Close</button>
+    </div>
+
+    <!-- Information Modal -->
+    <div class="modal" id="infoModal">
+        <h3 id="infoTitle"></h3>
+        <div id="infoBox"></div>
+        <button onclick="closeInfo()">Close</button>
+    </div>
+
+    <script>
+        const governanceData = [
+            { start: 1505, end: 1509, king: "Francisco de Almeida" },
+            { start: 1509, end: 1515, king: "Afonso de Albuquerque" },
+            { start: 1515, end: 1529, king: "Vacuum Period" },
+            { start: 1529, end: 1538, king: "Nino da Cunha" }
+        ];
+
+        const specialEvents = [
+            { year: 1498, title: "1498 = Vasco da Gama", desc: "• Arrival at Calicut; met with King Zamorin.<br>• Carried a letter seeking trading rights.<br>• Faced difficulties paying custom duties.<br>• Aimed to monopolize trade by excluding Arab merchants.<br>• Established Cochin as the first Headquarters." },
+            { year: 1500, title: "1500 = Pedro Alvares Cabral", desc: "• Arrived at Calicut; locals attacked the Portuguese factory.<br>• 50 Portuguese men were killed in the conflict.<br>• In retaliation, Cabral seized several Arab ships.<br>• Established factory sites at Calicut, Cannanore, and Cochin." },
+            { year: 1501, title: "1501 = Vasco da Gama (2nd time)", desc: "• Returned to expel Arab traders from Indian waters.<br>• Introduced the <b>Cartaz System</b> (Passes for ships).<br>• The Portuguese King established direct control over Indian trade." },
+            { year: 1508, title: "1508 = Battle of Chaul", desc: "• Alliance of Mahmud Begada (Gujarat), Sultan of Egypt, and Zamorin vs. Lourenço de Almeida.<br>• Lourenço (son of Francisco) was defeated and killed.<br>• Sparked immense anger in Francisco de Almeida." },
+            { year: 1509, title: "1509 = Battle of Diu", desc: "• Alliance of Mahmud Begada, Egypt, Zamorin, and the Republic of Venice vs. Francisco de Almeida.<br>• Francisco de Almeida won, establishing Portuguese naval supremacy." },
+            { year: 1612, title: "1612 = Battle of Swally", desc: "• 1611: British attempted to open a factory in Surat.<br>• Emperor Jahangir initially rejected the British due to Portuguese pressure.<br>• Naval battle between Portuguese and British: <b>British victory</b>." },
+            { year: 1632, title: "1632 = Siege of Hooghly", desc: "• Portuguese captured two women from Mumtaz Mahal's train for slave trade.<br>• Emperor Shah Jahan ordered Bengal Governor Qasim Khan to seize Hooghly.<br>• Over 400 Portuguese were captured as war prisoners." }
+        ];
+
+        const details = {
+            "Francisco de Almeida": `• First Viceroy of Portuguese India.<br>• <b>Blue Water Policy:</b> Aimed at naval supremacy via the Cartaz System.<br>• Ordered the seizure of Ormuz, Aden, and Malacca.<br>• Conflict with Zamorin of Calicut.<br>• Transformed Indian Ocean into a 'Portuguese Lake'.<br>• Built major forts at Anjadiva, Cochin, and Cannanore.<br>• Notable Battles: Chaul (1508) and Diu (1509).`,
+            "Afonso de Albuquerque": `• Real founder of Portuguese power in the East.<br>• <b>Captured Goa</b> from Bijapur in 1510.<br>• Seized Malacca and Hormuz.<br>• Strictly enforced the Permit System.<br>• Developed Goa as a major Horse Import Port.<br>• Introduced Tobacco and Cashew crops to India.<br>• <b>Abolished Sati</b> in his territories.<br>• Maintained friendly relations with Krishna Deva Raya (Vijayanagar).`,
+            "Vacuum Period": `• Era of transition and instability.<br>• Vasco da Gama arrived for a 3rd term (as Viceroy) but died in Cochin.<br>• 1526: The Portuguese King formally declared Goa as having the same status as Lisbon.`,
+            "Nino da Cunha": `• Shifted the Headquarters from Cochin to <b>Goa</b>.<br>• Assisted Bahadur Shah of Gujarat against Humayun to gain Diu.<br>• Later killed Bahadur Shah on a ship during a dispute.<br>• Established Hooghly as the Headquarters in Bengal.`
+        };
+
+        const minYear = 1498;
+        const midYear = 1545; 
+        const maxYear = 1632;
+
+        function getPosition(year) {
+            if (year <= midYear) {
+                return ((year - minYear) / (midYear - minYear)) * 75;
+            } else {
+                return 75 + ((year - midYear) / (maxYear - midYear)) * 25;
+            }
+        }
+
+        let currentContext = { mode: "", index: null, data: null, isEnd: false, element: null };
+        let unlockedGov = new Array(governanceData.length).fill(false);
+        let completedGov = new Array(governanceData.length).fill(false);
+        let labelToggle = 0;
+
+        function initTimeline() {
+            const timeline = document.getElementById("unifiedTimeline");
+
+            governanceData.forEach((item, index) => {
+                let left = getPosition(item.start);
+                let right = getPosition(item.end);
+                let width = right - left;
+
+                let seg = document.createElement("div");
+                seg.className = "segment";
+                seg.style.left = left + "%";
+                seg.style.width = width + "%";
+                seg.onclick = () => {
+                    if (!unlockedGov[index]) return;
+                    if (completedGov[index]) showInfo(item.king, details[item.king]);
+                    else openGuessModal("ruler", index, governanceData, false, seg);
+                };
+                timeline.appendChild(seg);
+
+                let startPoint = document.createElement("div");
+                startPoint.className = "year-point";
+                startPoint.style.left = left + "%";
+                startPoint.onclick = (e) => openGuessModal("year", index, governanceData, false, e.target);
+                timeline.appendChild(startPoint);
+
+                if (index === governanceData.length - 1) {
+                    let endPoint = document.createElement("div");
+                    endPoint.className = "year-point";
+                    endPoint.style.left = getPosition(item.end) + "%";
+                    endPoint.onclick = (e) => openGuessModal("year", index, governanceData, true, e.target);
+                    timeline.appendChild(endPoint);
+                }
+            });
+
+            specialEvents.forEach((event, index) => {
+                let left = getPosition(event.year);
+                let sp = document.createElement("div");
+                sp.className = "special-point";
+                sp.style.left = left + "%";
+                sp.onclick = (e) => {
+                    if (sp.classList.contains('guessed-locked')) showInfo(event.title, event.desc);
+                    else openGuessModal("special", index, event, false, e.target);
+                };
+                timeline.appendChild(sp);
+            });
+        }
+
+        function openGuessModal(mode, index, data, isEnd = false, element = null) {
+            currentContext = { mode, index, data, isEnd, element };
+            document.getElementById("modal").style.display = "block";
+            document.getElementById("answer").value = "";
+            document.getElementById("result").innerText = "";
+            document.getElementById("answer").focus();
+
+            if (mode === "year") document.getElementById("modalTitle").innerText = "Guess Year Point";
+            else if (mode === "ruler") document.getElementById("modalTitle").innerText = "Guess Viceroy Name";
+            else document.getElementById("modalTitle").innerText = "Type Full Event (Year = Name)";
+        }
+
+        function checkAnswer() {
+            const userVal = document.getElementById("answer").value.toLowerCase().trim();
+            const resDiv = document.getElementById("result");
+            const { mode, index, data, isEnd, element } = currentContext;
+
+            if (mode === "year") {
+                const correctYear = isEnd ? data[index].end : data[index].start;
+                if (userVal === correctYear.toString()) {
+                    success(resDiv, "Correct!");
+                    unlockedGov[index] = true;
+                    document.querySelectorAll(".segment")[index].classList.add("active");
+                    showYearLabel(correctYear);
+                    if (element) element.classList.add("disabled");
+                } else {
+                    fail(resDiv, "Wrong! Year is " + correctYear);
+                }
+                setTimeout(() => closeModal(), 1200);
+            } 
+            else if (mode === "ruler") {
+                const correctName = data[index].king.toLowerCase();
+                if (userVal.includes(correctName.split(" ")[0]) || correctName.includes(userVal)) {
+                    success(resDiv, "Correct!");
+                    element.classList.add("correct");
+                    completedGov[index] = true;
+                    setTimeout(() => showInfo(data[index].king, details[data[index].king]), 800);
+                } else {
+                    fail(resDiv, "Wrong! It was " + data[index].king);
+                    element.classList.add("wrong");
+                    setTimeout(() => showInfo(data[index].king, details[data[index].king]), 1500);
+                }
+            }
+            else if (mode === "special") {
+                // Check against the whole title string (case insensitive)
+                if (userVal === data.title.toLowerCase()) {
+                    success(resDiv, "Correct!");
+                    showYearLabel(data.year);
+                    if (element) element.classList.add('guessed-locked');
+                    setTimeout(() => showInfo(data.title, data.desc), 800);
+                } else {
+                    fail(resDiv, "Wrong! Must match: " + data.title);
+                }
+            }
+        }
+
+        function showYearLabel(year) {
+            let left = getPosition(year);
+            let posClass = (labelToggle % 2 === 0) ? "top" : "bottom";
+            let label = document.createElement("div");
+            label.className = "year-label " + posClass;
+            label.style.left = left + "%";
+            label.innerText = year;
+            document.getElementById("unifiedTimeline").appendChild(label);
+            labelToggle++;
+        }
+
+        function showInfo(title, body) {
+            closeModal();
+            document.getElementById("infoTitle").innerText = title;
+            document.getElementById("infoBox").innerHTML = body;
+            document.getElementById("infoModal").style.display = "block";
+        }
+
+        function success(el, msg) { el.innerText = msg; el.style.color = "#2ecc71"; }
+        function fail(el, msg) { el.innerText = msg; el.style.color = "#ff6b6b"; }
+        function closeModal() { document.getElementById("modal").style.display = "none"; }
+        function closeInfo() { document.getElementById("infoModal").style.display = "none"; }
+
+        document.getElementById("answer").addEventListener("keypress", (e) => {
+            if (e.key === "Enter") checkAnswer();
+        });
+
+        initTimeline();
+    </script>
+</body>
+
+</html>

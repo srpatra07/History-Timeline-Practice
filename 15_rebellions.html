@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Indian Rebellions - Interactive History Quiz</title>
+
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+
+  <style>
+    body { margin:0; font-family:"Poppins",sans-serif; background:#f5f7fa; }
+    #map { width:100%; height:100vh; }
+
+    .scoreboard {
+      position:absolute; top:15px; left:15px;
+      background:#fff; padding:10px 18px;
+      border-radius:10px;
+      box-shadow:0 3px 8px rgba(0,0,0,.18);
+      font-weight:600; z-index:1000;
+    }
+
+    .scoreboard button {
+      margin-left:8px; padding:6px 10px;
+      border:none; border-radius:8px;
+      background:#007bff; color:#fff;
+      cursor:pointer; font-weight:700;
+    }
+
+    .modal {
+      display:none; position:fixed; z-index:2000;
+      left:0; top:0; width:100%; height:100%;
+      background:rgba(0,0,0,.6);
+      justify-content:center; align-items:center;
+    }
+
+    .modal-content {
+      background:#fff; border-radius:14px;
+      padding:25px; width:350px;
+      text-align:center;
+      box-shadow:0 6px 24px rgba(0,0,0,.2);
+    }
+
+    .modal-content h3 { margin-top: 0; color: #333; }
+    .step-hint { font-size: 12px; color: #007bff; margin-bottom: 10px; font-weight: bold; text-transform: uppercase; }
+
+    .modal-content input {
+      width:100%; padding:10px; margin-bottom: 10px;
+      border-radius:8px; border:1px solid #ccc;
+      box-sizing: border-box;
+    }
+
+    .modal-content button {
+      width: 100%; padding:10px;
+      border-radius:8px; border:none;
+      background:#007bff; color:#fff;
+      cursor:pointer; font-weight:700;
+    }
+
+    .feedback { margin-top:12px; font-weight:700; font-size: 14px; min-height: 20px; }
+
+    .legend {
+      background:#fff; padding:10px 14px;
+      border-radius:10px; box-shadow:0 3px 8px rgba(0,0,0,.15);
+      font-size:13px; line-height:1.4;
+    }
+
+    /* Marker style */
+    .fa-fire { font-size:22px; text-shadow:0 1px 3px rgba(0,0,0,0.3); transition: color 0.3s; }
+  </style>
+</head>
+
+<body>
+
+<div id="map"></div>
+
+<div class="scoreboard">
+  Completed: <span id="score">0</span> / <span id="total">0</span>
+  <button id="resetBtn">Reset Map</button>
+  <button id="showAllBtn" style="background:#444;">Show Answers</button>
+</div>
+
+<!-- Guessing Modal -->
+<div class="modal" id="guessModal">
+  <div class="modal-content">
+    <div id="step-indicator" class="step-hint">Step 1 of 3</div>
+    <h3 id="modal-title">Guess the Details</h3>
+    
+    <div id="input-container">
+      <input id="guessInput" placeholder="Enter answer..." autocomplete="off"/>
+      <button id="submitGuess">Next Step</button>
+    </div>
+
+    <div id="feedback" class="feedback"></div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+  const map = L.map('map', { minZoom:4, maxZoom:8 }).setView([22.5, 80.0], 5);
+
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution:'© OpenStreetMap contributors'
+  }).addTo(map);
+
+  // FULL DATA FROM YOUR IMAGE
+  const rebellions = [
+    { name:"Sanyasi Rebellion", year:"1763 - 1800", place:"Bengal", leaders:"", coords:[24.0, 88.0] },
+    { name:"Bhils Revolt", year:"1818 - 48", place:"Western Ghats", leaders:"Sevram, Govindha Guru", coords:[19.5, 73.8] },
+    { name:"Revolt of Ramosis", year:"1822 - 29", place:"Poona", leaders:"Chittur Singh, Uman Singh", coords:[18.52, 73.85] },
+    { name:"Kittur Uprising", year:"1824 - 29", place:"Karnataka", leaders:"Chinnama", coords:[15.6, 74.8] },
+    { name:"Sampalpur Uprising", year:"1827", place:"Orissa", leaders:"Surendra Sai", coords:[21.46, 83.98] },
+    { name:"Khasis Revolt", year:"1829 - 32", place:"Assam, Meghalaya", leaders:"Utruit Sing, Barmanick", coords:[25.5, 91.8] },
+    { name:"Mysore Peasant Revolt", year:"1830 - 31", place:"Karnataka", leaders:"", coords:[14.0, 76.5] },
+    { name:"Kols", year:"1830 - 31", place:"Choto Nagpur", leaders:"Bhudo Bhagat", coords:[23.3, 85.3] },
+    { name:"Vizag Uprising", year:"1830 - 34", place:"Andhra Pradesh", leaders:"", coords:[17.68, 83.21] },
+    { name:"Gumsur Revolt", year:"1831 - 32", place:"Ganjam District", leaders:"Dhanajaya Bhanja", coords:[19.7, 84.6] },
+    { name:"Ganjam Uprising", year:"1835", place:"Andhra Pradesh", leaders:"", coords:[19.0, 84.2] },
+    { name:"Khosot Uprising", year:"1837 - 56", place:"Central India", leaders:"Chakra Bisoi", coords:[22.5, 79.0] },
+    { name:"Satara Rebellion", year:"1840 - 41", place:"Maharastra", leaders:"Dhar Rao, Narsingh", coords:[17.68, 73.9] },
+    { name:"Gadkari Rebellion", year:"1840 - 45", place:"Maharastra", leaders:"Krishna Desai Pandit", coords:[16.7, 74.24] },
+    { name:"Surat Salt Agitation", year:"1844", place:"Gujarat", leaders:"", coords:[21.17, 72.83] },
+    { name:"Kurnool Uprising", year:"1846 - 47", place:"Andhra Pradesh", leaders:"", coords:[15.82, 78.03] },
+    { name:"Santhals", year:"1855 - 56", place:"Rajmahal Hills", leaders:"Sinddhu, Kannu", coords:[24.8, 87.7] },
+    { name:"Naikadas", year:"1856, 59, 68", place:"Gujarat", leaders:"Rupsing, Joria Bhagat", coords:[22.3, 71.2] },
+    { name:"Vasudev Balvant Kharke", year:"1879 - 79", place:"Maharastra", leaders:"Vasudev Balvant Kharke", coords:[18.9, 73.2] },
+    { name:"Mundas", year:"1899 - 1900", place:"Choto Nagpur", leaders:"Bissa Munda", coords:[23.0, 85.0] },
+    { name:"Rampa Rebellion", year:"1916 - 22", place:"North Godavari Districts", leaders:"Alluri Sitarama Raja", coords:[17.5, 81.8] }
+  ];
+
+  const scoreEl = document.getElementById('score');
+  const totalEl = document.getElementById('total');
+  const resetBtn = document.getElementById('resetBtn');
+  const showAllBtn = document.getElementById('showAllBtn');
+  const modal = document.getElementById('guessModal');
+  const input = document.getElementById('guessInput');
+  const feedback = document.getElementById('feedback');
+  const submit = document.getElementById('submitGuess');
+  const stepLabel = document.getElementById('step-indicator');
+  const modalTitle = document.getElementById('modal-title');
+
+  let score = 0;
+  let currentRebellion = null;
+  let activeMarker = null;
+  let currentStep = 1; 
+  const markerObjects = [];
+
+  totalEl.textContent = rebellions.length;
+
+  function createIcon(color) {
+    return L.divIcon({
+      className: 'custom-icon',
+      html: `<i class="fas fa-fire" style="color:${color};"></i>`,
+      iconSize: [24, 24], iconAnchor: [12, 12]
+    });
+  }
+
+  function initMarkers() {
+    markerObjects.forEach(m => map.removeLayer(m));
+    markerObjects.length = 0;
+    score = 0;
+    scoreEl.textContent = score;
+
+    rebellions.forEach((r, index) => {
+      // Points start as BLUE
+      const marker = L.marker(r.coords, {
+        icon: createIcon('#007bff') 
+      }).addTo(map);
+
+      marker.on('click', () => {
+        currentRebellion = r;
+        activeMarker = marker;
+        startGuessing();
+      });
+      markerObjects.push(marker);
+    });
+  }
+
+  function startGuessing() {
+    currentStep = 1;
+    input.value = '';
+    feedback.textContent = '';
+    modal.style.display = 'flex';
+    updateModalUI();
+    input.focus();
+  }
+
+  function updateModalUI() {
+    if (currentStep === 1) {
+      stepLabel.textContent = "Step 1 of 3";
+      modalTitle.textContent = "Guess the Year/Duration";
+      input.placeholder = "e.g. 1822 - 29";
+      submit.textContent = "Next Step";
+    } else if (currentStep === 2) {
+      stepLabel.textContent = "Step 2 of 3";
+      modalTitle.textContent = "Guess the Revolt Name";
+      input.placeholder = "Full name of the rebellion";
+    } else if (currentStep === 3) {
+      stepLabel.textContent = "Step 3 of 3";
+      modalTitle.textContent = "Associated Leaders";
+      input.placeholder = "Enter leader names (or leave blank if none)";
+      submit.textContent = "Finish Guess";
+    }
+  }
+
+  submit.addEventListener('click', () => {
+    const val = input.value.trim().toLowerCase();
+    const actual = currentRebellion;
+
+    if (currentStep === 1) {
+      if (val === actual.year.toLowerCase()) {
+        currentStep = 2;
+        input.value = '';
+        feedback.textContent = "✅ Correct Year!";
+        feedback.style.color = "green";
+        updateModalUI();
+      } else {
+        failGuess(`Wrong Year. Correct: ${actual.year}`);
+      }
+    } 
+    else if (currentStep === 2) {
+      if (val === actual.name.toLowerCase()) {
+        currentStep = 3;
+        input.value = '';
+        feedback.textContent = "✅ Correct Name!";
+        updateModalUI();
+      } else {
+        failGuess(`Wrong Name. Correct: ${actual.name}`);
+      }
+    } 
+    else if (currentStep === 3) {
+      const actualLeaders = actual.leaders.toLowerCase();
+      const isCorrect = (actualLeaders === "" && val === "") || (val !== "" && actualLeaders.includes(val));
+      
+      if (isCorrect) {
+        successGuess();
+      } else {
+        failGuess(`Wrong Leaders. Correct: ${actual.leaders || 'None listed'}`);
+      }
+    }
+  });
+
+  function successGuess() {
+    score++;
+    scoreEl.textContent = score;
+    feedback.textContent = "🎉 All Correct!";
+    feedback.style.color = "green";
+    // Turn Marker GREEN
+    activeMarker.setIcon(createIcon('#28a745'));
+    activeMarker.bindPopup(`<b>${currentRebellion.name}</b><br>${currentRebellion.year}`).openPopup();
+    setTimeout(() => modal.style.display = 'none', 1000);
+  }
+
+  function failGuess(msg) {
+    feedback.textContent = "❌ " + msg;
+    feedback.style.color = "red";
+    // Turn Marker RED
+    activeMarker.setIcon(createIcon('#d32f2f'));
+    setTimeout(() => modal.style.display = 'none', 2000);
+  }
+
+  input.addEventListener('keypress', e => { if (e.key === 'Enter') submit.click(); });
+  resetBtn.addEventListener('click', initMarkers);
+
+  showAllBtn.addEventListener('click', () => {
+    rebellions.forEach((r, i) => {
+      L.popup().setLatLng(r.coords)
+        .setContent(`<b>${r.name}</b><br>${r.year}<br><i>${r.leaders}</i>`)
+        .addTo(map);
+    });
+  });
+
+  window.addEventListener('click', e => { if (e.target === modal) modal.style.display = 'none'; });
+
+  initMarkers();
+
+  // Legend
+  const legend = L.control({ position:'bottomright' });
+  legend.onAdd = function () {
+    const div = L.DomUtil.create('div', 'legend');
+    div.innerHTML = `
+      <b>Status</b><br>
+      <i class="fas fa-fire" style="color:#007bff;"></i> Not Started<br>
+      <i class="fas fa-fire" style="color:#28a745;"></i> Correct<br>
+      <i class="fas fa-fire" style="color:#d32f2f;"></i> Incorrect
+    `;
+    return div;
+  };
+  legend.addTo(map);
+
+</script>
+</body>
+</html>

@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Maratha & Peshwa Timeline Game</title>
+
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #141e30, #243b55);
+            color: white;
+            text-align: center;
+            margin: 0;
+            padding: 20px;
+        }
+
+        h1 { color: gold; text-shadow: 2px 2px 4px rgba(0,0,0,0.5); }
+        .timeline-container {
+            margin: 80px auto;
+            width: 95%;
+            max-width: 1200px;
+            position: relative;
+            padding-bottom: 40px;
+        }
+
+        .timeline-label {
+            text-align: left;
+            color: gold;
+            font-weight: bold;
+            font-size: 1.2rem;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .timeline {
+            position: relative;
+            width: 100%;
+            height: 12px;
+            background: rgba(255, 255, 255, 0.1);
+            margin-bottom: 100px;
+            border-radius: 10px;
+        }
+
+        .segment {
+            position: absolute;
+            height: 100%;
+            background: #444;
+            cursor: not-allowed;
+            border-radius: 4px;
+            transition: all 0.3s;
+        }
+
+        .segment.active {
+            cursor: pointer;
+            background: #666;
+        }
+
+        .segment:hover.active {
+            background: gold;
+            box-shadow: 0 0 10px gold;
+        }
+
+        .year-point {
+            position: absolute;
+            top: -6px;
+            width: 20px;
+            height: 20px;
+            background: white;
+            border-radius: 50%;
+            border: 3px solid gold;
+            cursor: pointer;
+            z-index: 5;
+            transition: transform 0.2s;
+        }
+
+        .year-point:hover { transform: scale(1.3); }
+
+        .special-point {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background: #3498db; 
+            border-radius: 50%;
+            border: 2px solid white;
+            cursor: pointer;
+            z-index: 6;
+            box-shadow: 0 0 5px #3498db;
+        }
+
+        .disabled {
+            pointer-events: none;
+            opacity: 0.5;
+            filter: grayscale(1);
+        }
+
+        .correct { background: #2ecc71 !important; box-shadow: 0 0 10px #2ecc71; }
+        .wrong { background: #e74c3c !important; box-shadow: 0 0 10px #e74c3c; }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(15, 25, 40, 0.98);
+            padding: 30px;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 550px;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.8), 0 0 15px gold;
+            z-index: 1000;
+            border: 1px solid gold;
+        }
+
+        #kingName, #modalTitle {
+            color: gold;
+            font-size: 24px;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            border-bottom: 2px solid rgba(255, 215, 0, 0.2);
+            padding-bottom: 10px;
+        }
+
+        #kingInfo {
+            text-align: left;
+            line-height: 1.8;
+            font-size: 16px;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid gold;
+        }
+
+        input {
+            padding: 12px;
+            width: 80%;
+            background: #1a1a1a;
+            border: 1px solid gold;
+            color: white;
+            border-radius: 5px;
+            margin-bottom: 10px;
+        }
+
+        button {
+            padding: 10px 20px;
+            background: gold;
+            border: none;
+            border-radius: 5px;
+            font-weight: bold;
+            cursor: pointer;
+            text-transform: uppercase;
+        }
+
+        .year-label {
+            position: absolute;
+            font-size: 11px;
+            color: gold;
+            transform: translateX(-50%);
+            white-space: nowrap;
+            font-weight: bold;
+        }
+        .year-label.top { top: -30px; }
+        .year-label.bottom { top: 25px; }
+
+        .result { margin: 10px 0; font-weight: bold; font-size: 1.2rem; }
+    </style>
+</head>
+
+<body>
+
+    <h1>Maratha vs Peshwa History Timeline</h1>
+    <p>Unlock years first (white points), then click the segments to guess the ruler!</p>
+
+    <div class="timeline-container">
+        <div class="timeline-label">Maratha Chhatrapatis</div>
+        <div class="timeline" id="marathaTimeline"></div>
+
+        <div class="timeline-label" style="margin-top: 50px;">Peshwa Rulers</div>
+        <div class="timeline" id="peshwaTimeline"></div>
+    </div>
+
+    <!-- Interaction Modal -->
+    <div class="modal" id="modal">
+        <h3 id="modalTitle"></h3>
+        <input id="answer" placeholder="Type answer here...">
+        <div class="result" id="result"></div>
+        <button onclick="closeModal()">Close</button>
+    </div>
+
+    <!-- Info Modal -->
+    <div class="modal" id="infoModal">
+        <h3 id="kingName"></h3>
+        <div id="kingInfo"></div>
+        <button onclick="closeInfo()">Close</button>
+    </div>
+
+    <script>
+        const marathaData = [
+            { start: 1594, end: 1630, king: "Shahji Bhosle" },
+            { start: 1630, end: 1680, king: "Chhatrapati Shivaji Maharaj" },
+            { start: 1680, end: 1689, king: "Shambhaji" },
+            { start: 1689, end: 1700, king: "Rajaram" },
+            { start: 1700, end: 1707, king: "Shivaji II" },
+            { start: 1707, end: 1749, king: "Shahuji" }
+        ];
+
+        const peshwaData = [
+            { start: 1713, end: 1720, king: "Balaji Vishwanath" },
+            { start: 1720, end: 1740, king: "Bajirao" },
+            { start: 1740, end: 1761, king: "Balaji Bajirao" },
+            { start: 1761, end: 1772, king: "Madhav Rao" }
+        ];
+
+        const specialEvents = [
+            { year: 1640, title: "Dalbir", desc: "Early Peshwa period point.", timeline: "peshwa" },
+            { year: 1665, title: "Treaty of Purandar", desc: "• Shivaji vs Raja Jai Singh of Amber (sent by Aurangzeb)<br>• Raja Jai Singh besieged Purandar fort<br>• Shambhaji was granted a Mansabdar of 5000", timeline: "maratha" },
+            { year: 1657, title: "Morpant Triyambak Pingale", desc: "First Peshwa under Shivaji Maharaj.", timeline: "peshwa" },
+            { year: 1683, title: "Ramachandra Pant Amatya", desc: "• Allotted Hukumat Panha by Rajaram (1689) <br>• Replaced by Tarabai in 1698 <br>• wrote Adnyapatra", timeline: "peshwa" },
+            { year: 1750, title: "Sangola Agreement", desc: "Maratha King became a nominal head (roi faineant). Power shifted completely to Peshwa.", timeline: "peshwa" }
+        ];
+
+        const details = {
+            "Shahji Bhosle": `• General in court of Adil Shah, Bijapur<br>• Inherited Pune and Soopa jagir from Ahmednagar<br>• Assisted Shah Jahan against Deccan Sultanate briefly<br>• 1638: Granted Jagir of Bengaluru`,
+            "Chhatrapati Shivaji Maharaj": `• Mother: Jijabai | Guru: Dadaji Kondadev<br>• Conquered Javli Kingdom<br>• Negotiation started with Aurangzeb<br>• Support of Madanna and Akhanna from Hyderabad<br>• Vs Afzhal Khan (Bagh Nakh incident)<br>• Vs Shaista Khan (Mughal): Victory<br>• Looted Surat (1664 & 1670)<br>• Haindava Dharma Rakhsak<br>• Peshwa: Morpant Triyambak Pingale`,
+            "Shambhaji": `• Defeated Rajaram to ascend<br>• Supported Akbar II (Aurangzeb's rebel son)<br>• 1681: Aurangzeb reached Deccan<br>• 1686 : Bijapur annexed | 1687 : Golconda annexed<br>• 1689: Captured and executed by Mughals`,
+            "Rajaram": `• Fled to Jinzi during Mughal invasion<br>• Shahu Ji (son of Sambhaji) captured by Mughals`,
+            "Shivaji II": `• Rule under regency of Tarabai<br>• 1707: Battle of Khed (Dhanaji Jadhav vs Shahu)<br>• Sent to Kolhapur royal house after defeat`,
+            "Shahuji": `• Released by Mughal Emperor Bahadur Shah<br>• Allowed Sardeshmukhi but not Chauth initially<br>• Established Ashtapradhan system<br>• Rise of the Peshwa power`,
+            "Balaji Vishwanath": `• Appointed Senakarate by Shahu<br>• Made Peshwa post hereditary<br>• 1719: Secured Maratha rights from Farukhsiyar<br>• Shahuji = Recognition of Maratha King by Mughals<br>• Assisted Sayyid Brothers against Farukhsiyar`,
+            "Bajirao": `• Eldest son of Balaji Vishwanath<br>• Master of Guerrilla tactics<br>• Initially vs Nizam ul mulk (Later ally)<br>• Policy of Northward expansion (Attock to Cuttack)<br>• Captured Salsette and Bassein from Portuguese<br>• Shifted capital from Satara to Pune<br>• Confederacy of prominent maratha chiefs (Autonomous)`,
+            "Balaji Bajirao": `• Maratha Empire reached its peak territorial extent<br>• 1750: Sangola Agreement signed<br>• Mughals under Marathas suzerainty<br>• 1758: Battle of Attock<br>• 1761: Defeat in 3rd Battle of Panipat against Ahmad Shah Abdali`,
+            "Madhav Rao": `• Restored Maratha power after Panipat defeat<br>• Brought Shah Alam II back to Delhi<br>• Period known as Maratha Resurrection`
+        };
+
+        const minYear = 1594;
+        const maxYear = 1772;
+        const totalRange = maxYear - minYear;
+
+        let currentContext = { mode: "", index: null, data: null, isEnd: false, element: null };
+        
+        // Track completed states to prevent re-guessing
+        let completedRulersMaratha = new Array(marathaData.length).fill(false);
+        let completedRulersPeshwa = new Array(peshwaData.length).fill(false);
+        let unlockedMaratha = new Array(marathaData.length).fill(false);
+        let unlockedPeshwa = new Array(peshwaData.length).fill(false);
+        
+        let labelToggle = 0;
+
+        function initTimeline(containerId, dataset, unlockArray, completedRulersArray) {
+            const container = document.getElementById(containerId);
+            
+            dataset.forEach((item, index) => {
+                let left = ((item.start - minYear) / totalRange) * 100;
+                let width = ((item.end - item.start) / totalRange) * 100;
+
+                let seg = document.createElement("div");
+                seg.className = "segment";
+                seg.style.left = left + "%";
+                seg.style.width = width + "%";
+                seg.onclick = () => {
+                    if (!unlockArray[index]) return;
+                    // If already correctly guessed, just show info
+                    if (completedRulersArray[index]) {
+                        showKingInfo(item.king);
+                    } else {
+                        openGuessModal("ruler", index, dataset, false, seg);
+                    }
+                };
+                container.appendChild(seg);
+
+                let point = document.createElement("div");
+                point.className = "year-point";
+                point.style.left = left + "%";
+                point.onclick = (e) => openGuessModal("year", index, dataset, false, e.target);
+                container.appendChild(point);
+
+                if (index === dataset.length - 1) {
+                    let endPoint = document.createElement("div");
+                    endPoint.className = "year-point";
+                    endPoint.style.left = (((item.end - minYear) / totalRange) * 100) + "%";
+                    endPoint.onclick = (e) => openGuessModal("year", index, dataset, true, e.target);
+                    container.appendChild(endPoint);
+                }
+            });
+        }
+
+        function initSpecialEvents() {
+            specialEvents.forEach(event => {
+                const container = event.timeline === "maratha" ? 
+                    document.getElementById("marathaTimeline") : 
+                    document.getElementById("peshwaTimeline");
+                
+                let left = ((event.year - minYear) / totalRange) * 100;
+                let sp = document.createElement("div");
+                sp.className = "special-point";
+                sp.style.left = left + "%";
+                sp.onclick = (e) => {
+                    if (sp.classList.contains('guessed-locked')) {
+                        showSpecialInfo(event);
+                    } else {
+                        openGuessModal("special", null, event, false, e.target);
+                    }
+                };
+                container.appendChild(sp);
+            });
+        }
+
+        function openGuessModal(mode, index, data, isEnd = false, element = null) {
+            currentContext = { mode, index, data, isEnd, element };
+            document.getElementById("modal").style.display = "block";
+            document.getElementById("answer").value = "";
+            document.getElementById("result").innerText = "";
+            document.getElementById("answer").focus();
+
+            if (mode === "year") document.getElementById("modalTitle").innerText = "Guess the Year";
+            else if (mode === "ruler") document.getElementById("modalTitle").innerText = "Guess the Ruler";
+            else document.getElementById("modalTitle").innerText = "Special Event Year";
+        }
+
+        function checkAnswer() {
+            const userVal = document.getElementById("answer").value.toLowerCase().trim();
+            const resDiv = document.getElementById("result");
+            const { mode, index, data, isEnd, element } = currentContext;
+
+            if (mode === "year") {
+                const correctYear = isEnd ? data[index].end : data[index].start;
+                if (userVal === correctYear.toString()) {
+                    success(resDiv, "Correct!");
+                    unlockSegment(data, index);
+                    showYearLabel(correctYear, data === marathaData ? "marathaTimeline" : "peshwaTimeline");
+                    // Lock the year point
+                    if (element) element.classList.add("disabled");
+                } else {
+                    fail(resDiv, "Wrong! It was " + correctYear);
+                }
+                setTimeout(() => closeModal(), 1200);
+            } 
+            else if (mode === "ruler") {
+                const correctKing = data[index].king.toLowerCase();
+                const completedArray = data === marathaData ? completedRulersMaratha : completedRulersPeshwa;
+
+                if (userVal.includes(correctKing.split(" ")[0]) || correctKing.includes(userVal)) {
+                    success(resDiv, "Correct!");
+                    element.classList.remove("wrong");
+                    element.classList.add("correct");
+                    completedArray[index] = true; // Mark as correctly guessed
+                    setTimeout(() => showKingInfo(data[index].king), 800);
+                } else {
+                    fail(resDiv, "Wrong! It was " + data[index].king);
+                    element.classList.remove("correct");
+                    element.classList.add("wrong");
+                    setTimeout(() => showKingInfo(data[index].king), 1500);
+                }
+            }
+            else if (mode === "special") {
+                if (userVal === data.year.toString()) {
+                    success(resDiv, "Correct!");
+                    if (element) element.classList.add('guessed-locked');
+                    setTimeout(() => showSpecialInfo(data), 800);
+                } else {
+                    fail(resDiv, "Wrong! Year: " + data.year);
+                    setTimeout(() => showSpecialInfo(data), 1500);
+                }
+            }
+        }
+
+        function unlockSegment(data, index) {
+            const timelineId = data === marathaData ? "marathaTimeline" : "peshwaTimeline";
+            const unlockArr = data === marathaData ? unlockedMaratha : unlockedPeshwa;
+            unlockArr[index] = true;
+            document.querySelectorAll(`#${timelineId} .segment`)[index].classList.add("active");
+        }
+
+        function showYearLabel(year, containerId) {
+            let left = ((year - minYear) / totalRange) * 100;
+            let posClass = (labelToggle % 2 === 0) ? "top" : "bottom";
+            let label = document.createElement("div");
+            label.className = "year-label " + posClass;
+            label.style.left = left + "%";
+            label.innerText = year;
+            document.getElementById(containerId).appendChild(label);
+            labelToggle++;
+        }
+
+        function showKingInfo(name) {
+            closeModal();
+            document.getElementById("kingName").innerText = name;
+            document.getElementById("kingInfo").innerHTML = details[name] || "No details available.";
+            document.getElementById("infoModal").style.display = "block";
+        }
+
+        function showSpecialInfo(event) {
+            closeModal();
+            document.getElementById("kingName").innerText = event.title;
+            document.getElementById("kingInfo").innerHTML = `<b>Year: ${event.year}</b><br>${event.desc}`;
+            document.getElementById("infoModal").style.display = "block";
+        }
+
+        function success(el, msg) { el.innerText = msg; el.style.color = "lightgreen"; }
+        function fail(el, msg) { el.innerText = msg; el.style.color = "#ff6b6b"; }
+        function closeModal() { document.getElementById("modal").style.display = "none"; }
+        function closeInfo() { document.getElementById("infoModal").style.display = "none"; }
+
+        document.getElementById("answer").addEventListener("keypress", (e) => {
+            if (e.key === "Enter") checkAnswer();
+        });
+
+        // Initialize
+        initTimeline("marathaTimeline", marathaData, unlockedMaratha, completedRulersMaratha);
+        initTimeline("peshwaTimeline", peshwaData, unlockedPeshwa, completedRulersPeshwa);
+        initSpecialEvents();
+    </script>
+</body>
+
+</html>

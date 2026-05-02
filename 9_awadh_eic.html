@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kingdom of Awadh: Timeline Game</title>
+
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #141e30, #243b55);
+            background-attachment: fixed;
+            color: white;
+            text-align: center;
+            margin: 0;
+            padding: 20px;
+        }
+
+        h1 {
+            color: gold;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.6);
+            margin-bottom: 5px;
+        }
+
+        .subtitle {
+            color: #ccc;
+            margin-bottom: 100px;
+            font-size: 0.95rem;
+        }
+
+        .timeline-container {
+            margin: 150px auto;
+            width: 90%;
+            max-width: 1200px;
+            position: relative;
+        }
+
+        .timeline {
+            position: relative;
+            width: 100%;
+            height: 16px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+        }
+
+        .segment {
+            position: absolute;
+            height: 100%;
+            background: #444;
+            cursor: not-allowed;
+            border-radius: 4px;
+            transition: all 0.3s;
+            z-index: 1;
+        }
+
+        .segment.active {
+            cursor: pointer;
+            background: #64748b;
+        }
+
+        .segment:hover.active {
+            background: gold;
+            box-shadow: 0 0 20px gold;
+        }
+
+        .year-point {
+            position: absolute;
+            top: -6px;
+            width: 24px;
+            height: 24px;
+            background: white;
+            border-radius: 50%;
+            border: 3px solid gold;
+            cursor: pointer;
+            z-index: 5;
+            transition: transform 0.2s;
+        }
+
+        .year-point:hover {
+            transform: scale(1.3);
+        }
+
+        .special-point {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            background: #3498db;
+            border-radius: 50%;
+            border: 2px solid white;
+            cursor: pointer;
+            z-index: 6;
+            box-shadow: 0 0 10px #3498db;
+        }
+
+        .disabled {
+            pointer-events: none;
+            opacity: 0.5;
+            filter: grayscale(1);
+        }
+
+        .guessed-locked {
+            border: 2px solid #2ecc71 !important;
+            box-shadow: 0 0 15px #2ecc71 !important;
+        }
+
+        .correct {
+            background: #2ecc71 !important;
+            box-shadow: 0 0 15px #2ecc71;
+        }
+
+        .wrong {
+            background: #e74c3c !important;
+            box-shadow: 0 0 15px #e74c3c;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(15, 25, 40, 0.98);
+            padding: 30px;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 600px;
+            max-height: 85vh;
+            overflow-y: auto;
+            box-shadow: 0 10px 50px rgba(0, 0, 0, 0.9), 0 0 20px gold;
+            z-index: 1000;
+            border: 1px solid gold;
+        }
+
+        .slide-container {
+            display: none;
+        }
+
+        .slide-container.active {
+            display: block;
+            animation: fadeIn 0.5s;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        #infoTitle {
+            color: gold;
+            font-size: 26px;
+            margin-bottom: 15px;
+            border-bottom: 2px solid gold;
+            padding-bottom: 10px;
+        }
+
+        .info-text {
+            text-align: left;
+            line-height: 1.7;
+            font-size: 16px;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 20px;
+            border-radius: 10px;
+            border-left: 5px solid gold;
+        }
+
+        .war-image {
+            width: 100%;
+            border-radius: 10px;
+            margin-top: 15px;
+            border: 2px solid gold;
+            min-height: 200px;
+            background: #222;
+        }
+
+        input {
+            padding: 14px;
+            width: 85%;
+            background: #0f172a;
+            border: 1px solid gold;
+            color: white;
+            border-radius: 5px;
+            margin-bottom: 10px;
+        }
+
+        .btn-group {
+            margin-top: 20px;
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        button {
+            padding: 10px 25px;
+            background: gold;
+            border: none;
+            border-radius: 5px;
+            font-weight: bold;
+            cursor: pointer;
+            color: #1a2a6c;
+            text-transform: uppercase;
+        }
+
+        .year-label {
+            position: absolute;
+            font-size: 13px;
+            color: gold;
+            transform: translateX(-50%);
+            white-space: nowrap;
+            font-weight: bold;
+            text-shadow: 2px 2px 3px black;
+        }
+
+        .year-label.top {
+            top: -45px;
+        }
+
+        .year-label.bottom {
+            top: 35px;
+        }
+
+        .result {
+            margin: 10px 0;
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>The Rise and Fall of Awadh (1722 - 1775)</h1>
+    <div class="subtitle">Guess White points for years to unlock rulers. Blue points require full input (Year = Event
+        Name).</div>
+
+    <div class="timeline-container">
+        <div class="timeline" id="unifiedTimeline"></div>
+    </div>
+
+    <!-- Interaction Modal -->
+    <div class="modal" id="modal">
+        <h3 id="modalTitle"></h3>
+        <input id="answer" placeholder="Type answer here...">
+        <div class="result" id="result"></div>
+        <button onclick="closeModal()">Close</button>
+    </div>
+
+    <!-- Two-Slide Info Modal -->
+    <div class="modal" id="infoModal">
+        <h3 id="infoTitle"></h3>
+
+        <div id="slide1" class="slide-container active">
+            <div id="infoBox" class="info-text"></div>
+            <div class="btn-group">
+                <button id="visualBtn" onclick="showSlide(2)">Visual Aid →</button>
+                <button onclick="closeInfo()">Close</button>
+            </div>
+        </div>
+
+        <div id="slide2" class="slide-container">
+            <img id="warImg" class="war-image" src="" alt="Historical Illustration">
+            <p style="font-size: 0.9rem; color: #ccc; margin-top: 10px;">Visual representation of the era.</p>
+            <div class="btn-group">
+                <button onclick="showSlide(1)">← Back to Details</button>
+                <button onclick="closeInfo()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const durationData = [
+            { start: 1722, end: 1739, king: "Saadat Khan Burhan-ul-Mulk" },
+            { start: 1739, end: 1754, king: "Safdar Jang" },
+            { start: 1754, end: 1775, king: "Shuja-ud-Daulah" }
+        ];
+
+        const specialEvents = [
+            { year: 1720, title: "1720 = Saadat khan as Governor of Agra", desc: "Saadat Khan was appointed Governor of Agra. He administered it via his deputy Nilkanth Nagar and helped Muhammad Shah Rangeela against the Sayyid Brothers." },
+            { year: 1739, title: "1739 = Battle of Karnal", desc: "Saadat Khan assisted against Nadir Shah but was taken prisoner. Unable to pay the 20 Crore demand made by Nadir Shah, he committed suicide." },
+            { year: 1748, title: "1748 = Safdar Jang as Wazir", desc: "Mughal Emperor Ahmad Shah appointed Safdar Jang as his Wazir. From this point on, the successors were known as <b>Nawab-Wazirs</b>." },
+            { year: 1761, title: "1761 = Third Battle of Panipat", isWar: true, desc: "Shuja-ud-Daulah joined forces with Ahmad Shah Abdali against the Marathas, resulting in a crushing Maratha defeat." },
+            { year: 1764, title: "1764 = Battle of Buxar", isWar: true, desc: "Combined forces of Mir Qasim, Shuja-ud-Daulah, and Shah Alam II were defeated by the British (Major Munro). This made the British de facto rulers of Bengal, Bihar, and Odisha." },
+            { year: 1765, title: "1765 = Treaty of Allahabad", desc: "Signed between Robert Clive and Shah Alam II/Shuja-ud-Daulah. Awadh became a <b>buffer state</b>. Nawab paid 50 Lakhs indemnity and surrendered Allahabad and Kara." },
+            {
+                year: 1765,
+                title: "1765 = Treaty of Allahabad",
+                desc: `<b>A Watershed Moment:</b> This treaty turned the EIC into a political power as they defeated the Mughal Emperor, the Nawab of Awadh, and the Nawab of Bengal.<br><br>
+           <b>Policy for Awadh:</b><br>
+           • Paid ₹50 Lakhs as war indemnity to the British.<br>
+           • Surrendered <b>Allahabad and Kora</b> to the Mughal Emperor Shah Alam II.<br>
+           • Agreed to pay for British army services in exchange for protection.<br>
+           • Accepted a British Resident and granted <b>duty-free trade</b> to the Company.<br><br>
+           <b>Policy for the Mughal Emperor (Shah Alam II):</b><br>
+           • Taken under British protection to reside at Allahabad.<br>
+           • Issued an <b>Imperial Farman</b> granting <b>Diwani Rights</b> (Revenue collection & Civil justice) of Bengal, Bihar, and Odisha to the EIC.<br>
+           • The EIC also took control of <b>Nizamat functions</b> (Police, Law & Order) from the puppet Nawab Najm-ud-Daulah.<br><br>
+           <b>Dual Government:</b> This established the Dual System in Bengal, where the Company had all the power but none of the responsibility.`
+            }
+        ];
+
+        const details = {
+            "Saadat Khan Burhan-ul-Mulk": `• Founded the independent kingdom of Awadh.<br>• Appointed Governor of Awadh by Rangeela to drive him out of Delhi.<br>• Died by suicide following Nadir Shah's invasion in 1739.`,
+            "Safdar Jang": `• Nephew and son-in-law of Saadat Khan.<br>• Appointed Grand Wazir of the Mughal Empire in 1748.<br>• His dual role as Nawab of Awadh and Wazir of Delhi established the 'Nawab-Wazir' lineage.`,
+            "Shuja-ud-Daulah": `• Son of Safdar Jang. Protected Prince Ali Gauhar (Shah Alam II).<br>• Fought in the 3rd Battle of Panipat (1761) and Battle of Buxar (1764).<br>• Turned Awadh into a grateful British ally and buffer state after 1765.`
+        };
+
+        const warImages = {
+            "1761 = Third Battle of Panipat": "",
+            "1764 = Battle of Buxar": "",
+            "1765 = Treaty of Allahabad": ""
+        };
+
+        const minYear = 1720;
+        const maxYear = 1775;
+        const totalRange = maxYear - minYear;
+
+        let currentContext = { mode: "", index: null, data: null, isEnd: false, element: null };
+        let unlockedDur = [false, false, false];
+        let completedDur = [false, false, false];
+        let labelToggle = 0;
+
+        function getPosition(year) { return ((year - minYear) / totalRange) * 100; }
+
+        function initTimeline() {
+            const timeline = document.getElementById("unifiedTimeline");
+            durationData.forEach((item, index) => {
+                let left = getPosition(item.start);
+                let right = getPosition(item.end);
+                let width = right - left;
+                let seg = document.createElement("div");
+                seg.className = "segment";
+                seg.style.left = left + "%";
+                seg.style.width = width + "%";
+                seg.onclick = () => {
+                    if (!unlockedDur[index]) return;
+                    if (completedDur[index]) showInfo(item.king, details[item.king], false);
+                    else openGuessModal("ruler", index, durationData, false, seg);
+                };
+                timeline.appendChild(seg);
+                let startP = document.createElement("div");
+                startP.className = "year-point";
+                startP.style.left = left + "%";
+                startP.onclick = (e) => openGuessModal("year", index, durationData, false, e.target);
+                timeline.appendChild(startP);
+                if (index === durationData.length - 1) {
+                    let endP = document.createElement("div");
+                    endP.className = "year-point";
+                    endP.style.left = right + "%";
+                    endP.onclick = (e) => openGuessModal("year", index, durationData, true, e.target);
+                    timeline.appendChild(endP);
+                }
+            });
+            specialEvents.forEach((event, index) => {
+                let sp = document.createElement("div");
+                sp.className = "special-point";
+                sp.style.left = getPosition(event.year) + "%";
+                sp.onclick = (e) => {
+                    if (sp.classList.contains('guessed-locked')) showInfo(event.title, event.desc, event.isWar);
+                    else openGuessModal("special", index, event, false, e.target);
+                };
+                timeline.appendChild(sp);
+            });
+        }
+
+        function openGuessModal(mode, index, data, isEnd, element) {
+            currentContext = { mode, index, data, isEnd, element };
+            document.getElementById("modal").style.display = "block";
+            document.getElementById("answer").value = "";
+            document.getElementById("result").innerText = "";
+            document.getElementById("answer").focus();
+            if (mode === "year") document.getElementById("modalTitle").innerText = "Guess Year Point";
+            else if (mode === "ruler") document.getElementById("modalTitle").innerText = "Guess Nawab Name";
+            else document.getElementById("modalTitle").innerText = "Type: Year = Name";
+        }
+
+        function checkAnswer() {
+            const userVal = document.getElementById("answer").value.toLowerCase().trim();
+            const resDiv = document.getElementById("result");
+            const { mode, index, data, isEnd, element } = currentContext;
+            if (mode === "year") {
+                const yr = isEnd ? data[index].end : data[index].start;
+                if (userVal === yr.toString()) {
+                    success(resDiv, "Correct!"); unlockedDur[index] = true;
+                    document.querySelectorAll(".segment")[index].classList.add("active");
+                    showYearLabel(yr); if (element) element.classList.add("disabled");
+                } else fail(resDiv, "Wrong! Year is " + yr);
+                setTimeout(() => closeModal(), 1200);
+            }
+            else if (mode === "ruler") {
+                const name = data[index].king.toLowerCase();
+                if (userVal.includes(name.split(" ")[0]) || name.includes(userVal)) {
+                    success(resDiv, "Correct!"); element.classList.add("correct"); completedDur[index] = true;
+                    setTimeout(() => showInfo(data[index].king, details[data[index].king], false), 800);
+                } else {
+                    fail(resDiv, "Wrong! It was " + data[index].king);
+                    element.classList.add("wrong");
+                    setTimeout(() => showInfo(data[index].king, details[data[index].king], false), 1500);
+                }
+            }
+            else if (mode === "special") {
+                if (userVal === data.title.toLowerCase()) {
+                    success(resDiv, "Correct!"); showYearLabel(data.year);
+                    if (element) element.classList.add('guessed-locked');
+                    setTimeout(() => showInfo(data.title, data.desc, data.isWar), 800);
+                } else fail(resDiv, "Wrong! Correct: " + data.title);
+            }
+        }
+
+        function showSlide(slideNumber) {
+            document.querySelectorAll('.slide-container').forEach(s => s.classList.remove('active'));
+            document.getElementById('slide' + slideNumber).classList.add('active');
+        }
+
+        function showInfo(title, body, isWar) {
+            closeModal();
+            document.getElementById("infoTitle").innerText = title;
+            document.getElementById("infoBox").innerHTML = body;
+            const visualBtn = document.getElementById("visualBtn");
+            if (isWar || warImages[title]) {
+                document.getElementById("warImg").src = warImages[title] || "";
+                visualBtn.style.display = "inline-block";
+            } else {
+                visualBtn.style.display = "none";
+            }
+            showSlide(1);
+            document.getElementById("infoModal").style.display = "block";
+        }
+
+        function showYearLabel(year) {
+            let left = getPosition(year);
+            let label = document.createElement("div");
+            label.className = "year-label " + (labelToggle % 2 === 0 ? "top" : "bottom");
+            label.style.left = left + "%"; label.innerText = year;
+            document.getElementById("unifiedTimeline").appendChild(label);
+            labelToggle++;
+        }
+
+        function success(el, msg) { el.innerText = msg; el.style.color = "#2ecc71"; }
+        function fail(el, msg) { el.innerText = msg; el.style.color = "#ff6b6b"; }
+        function closeModal() { document.getElementById("modal").style.display = "none"; }
+        function closeInfo() { document.getElementById("infoModal").style.display = "none"; }
+        document.getElementById("answer").addEventListener("keypress", (e) => { if (e.key === "Enter") checkAnswer(); });
+
+        initTimeline();
+    </script>
+</body>
+
+</html>

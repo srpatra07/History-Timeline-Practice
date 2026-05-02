@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Governor-Generals of India (1757-1857)</title>
+
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f172a, #1e293b);
+            background-attachment: fixed;
+            color: white;
+            text-align: center;
+            margin: 0;
+            padding: 20px;
+        }
+
+        h1 { color: gold; text-shadow: 2px 2px 4px rgba(0,0,0,0.5); margin-bottom: 5px; }
+        .subtitle { color: #cbd5e1; margin-bottom: 100px; font-size: 0.9rem; }
+
+        .timeline-container {
+            margin: 150px auto; 
+            width: 95%;
+            max-width: 1400px;
+            position: relative;
+        }
+
+        .timeline {
+            position: relative;
+            width: 100%;
+            height: 16px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+        }
+
+        .segment {
+            position: absolute;
+            height: 100%;
+            background: #444;
+            cursor: not-allowed;
+            border-radius: 4px;
+            transition: all 0.3s;
+            z-index: 1;
+        }
+
+        .segment.active {
+            cursor: pointer;
+            background: #64748b;
+        }
+
+        .segment:hover.active {
+            background: gold;
+            box-shadow: 0 0 15px gold;
+        }
+
+        .year-point {
+            position: absolute;
+            top: -5px;
+            width: 22px;
+            height: 22px;
+            background: white;
+            border-radius: 50%;
+            border: 3px solid gold;
+            cursor: pointer;
+            z-index: 5;
+            transition: transform 0.2s;
+        }
+
+        .year-point:hover { transform: scale(1.3); }
+
+        .special-point {
+            position: absolute;
+            top: 2px;
+            width: 12px;
+            height: 12px;
+            background: #3498db; 
+            border-radius: 50%;
+            border: 2px solid white;
+            cursor: pointer;
+            z-index: 6;
+            box-shadow: 0 0 8px #3498db;
+        }
+
+        .disabled { pointer-events: none; opacity: 0.5; filter: grayscale(1); }
+        .guessed-locked { border: 2px solid #2ecc71 !important; box-shadow: 0 0 10px #2ecc71 !important; }
+        .correct { background: #2ecc71 !important; box-shadow: 0 0 12px #2ecc71; }
+        .wrong { background: #e74c3c !important; box-shadow: 0 0 12px #e74c3c; }
+
+        /* Modals */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(15, 23, 42, 0.98);
+            padding: 30px;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 600px;
+            max-height: 85vh;
+            overflow-y: auto;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.8), 0 0 15px gold;
+            z-index: 1000;
+            border: 1px solid gold;
+        }
+
+        .slide-container { display: none; }
+        .slide-container.active { display: block; animation: fadeIn 0.5s; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        #infoTitle { color: gold; font-size: 24px; margin-bottom: 15px; border-bottom: 2px solid gold; padding-bottom: 10px; }
+        .info-text { text-align: left; line-height: 1.8; font-size: 16px; background: rgba(255, 255, 255, 0.05); padding: 20px; border-radius: 8px; border-left: 5px solid gold; }
+        
+        .war-image { width: 90%; border-radius: 10px; margin-top: 15px; border: 2px solid gold; min-height: 200px; background: #222; }
+
+        input { padding: 12px; width: 85%; background: #0f172a; border: 1px solid gold; color: white; border-radius: 5px; margin-bottom: 10px; }
+        .btn-group { margin-top: 20px; display: flex; justify-content: center; gap: 10px; }
+        button { padding: 10px 25px; background: gold; border: none; border-radius: 5px; font-weight: bold; cursor: pointer; text-transform: uppercase; color: #0f172a; }
+
+        .year-label { position: absolute; font-size: 13px; color: gold; transform: translateX(-50%); white-space: nowrap; font-weight: bold; text-shadow: 1px 1px 2px black; }
+        .year-label.top { top: -45px; }
+        .year-label.bottom { top: 35px; }
+        .result { margin: 10px 0; font-weight: bold; font-size: 1.2rem; }
+    </style>
+</head>
+
+<body>
+
+    <h1>British Governor-Generals of India</h1>
+    <div class="subtitle">Focus: 1757 - 1857 | Guess Years for White Points and full "Year = Name" for Blue Points.</div>
+
+    <div class="timeline-container">
+        <div class="timeline" id="unifiedTimeline"></div>
+    </div>
+
+    <!-- Interaction Modal -->
+    <div class="modal" id="modal">
+        <h3 id="modalTitle"></h3>
+        <input id="answer" placeholder="Type answer here...">
+        <div class="result" id="result"></div>
+        <button onclick="closeModal()">Close</button>
+    </div>
+
+    <!-- Two-Slide Info Modal -->
+    <div class="modal" id="infoModal">
+        <h3 id="infoTitle"></h3>
+        
+        <div id="slide1" class="slide-container active">
+            <div id="infoBox" class="info-text"></div>
+            <div class="btn-group">
+                <button id="visualBtn" onclick="showSlide(2)">Visual Aid →</button>
+                <button onclick="closeInfo()">Close</button>
+            </div>
+        </div>
+
+        <div id="slide2" class="slide-container">
+            <img id="warImg" class="war-image" src="" alt="Historical Visual">
+            <p style="font-size: 0.9rem; color: #ccc; margin-top: 10px;">Visual representation of the Governor-General or Era.</p>
+            <div class="btn-group">
+                <button onclick="showSlide(1)">← Back to Details</button>
+                <button onclick="closeInfo()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const governanceData = [
+            { start: 1757, end: 1760, king: "Robert Clive" },
+            { start: 1765, end: 1767, king: "Robert Clive (Restored)" },
+            { start: 1772, end: 1785, king: "Warren Hastings" },
+            { start: 1786, end: 1793, king: "Charles Cornwallis" },
+            { start: 1798, end: 1805, king: "Richard Wellesley" },
+            { start: 1813, end: 1823, king: "Lord Hastings" },
+            { start: 1828, end: 1835, king: "William Bentinck" },
+            { start: 1835, end: 1842, king: "Lord Auckland" },
+            { start: 1842, end: 1844, king: "Lord Ellenborough" },
+            { start: 1848, end: 1856, king: "Lord Dalhousie" }
+        ];
+
+        const specialEvents = [
+            { year: 1772, title: "1772 = Abolition of Dual Government", desc: "Warren Hastings abolished the Dual Government system in Bengal established by Clive, bringing the Company into direct administrative control." },
+            { year: 1793, title: "1793 = Permanent Settlement", desc: "Introduced by Cornwallis in Bengal. It fixed the land revenue and created a class of hereditary Zamindars." },
+            { year: 1798, title: "1798 = Subsidiary Alliance Introduced", desc: "Lord Wellesley introduced this policy to bring Indian Princely states under British protection while countering French influence." },
+            { year: 1848, title: "1848 = Doctrine of Lapse Introduced", desc: "Dalhousie's controversial policy where any princely state under EIC influence would be annexed if the ruler died without a natural heir." }
+        ];
+
+        const details = {
+            "Robert Clive": "• Architect of British political power in India.<br>• Won the Battle of Plassey (1757).<br>• Established the Dual Government system in Bengal after the Treaty of Allahabad.",
+            "Robert Clive (Restored)": "• Returned for a second term to reform the Company's administration.<br>• Finalized the Diwani rights for Bengal, Bihar, and Odisha.",
+            "Warren Hastings": "• <b>Administration Organizer:</b> Reorganized the revenue system.<br>• Abolished the Dual Government system.<br>• First Governor-General of Bengal (Regulating Act 1773).",
+            "Charles Cornwallis": "• <b>Administrative Foundation:</b> Established a professional code of law (Cornwallis Code).<br>• Introduced the <b>Permanent Settlement</b> (Zamindari System).<br>• Known as the <b>Father of Civil Services</b> in India.",
+            "Richard Wellesley": "• Expanded British territory through the <b>Subsidiary Alliance</b> system.<br>• Aggressive imperialist; focused on neutralizing <b>French influence</b> in India (Napoleonic threat).",
+            "Lord Hastings": "• Followed the policy of <b>Paramountcy</b> (British authority is supreme over Indian states).<br>• Oversaw the final defeat of the Marathas and the Gurkha War.",
+            "William Bentinck": "• Abolished Sati System. <br> • Mysore annexation. <br>• First Governor General of India. <br>• 1835 : Macauley Minute",
+            "Lord Auckland": "• Tripartite with Ranjit Singh and Shuja ud daulah(Afghan) <br> • Indo-Afghan War",
+            "Lord Ellenborough": "• Sindh annexation",
+            "Lord Dalhousie": "• Known for his <b>Annexation Policy</b> (Doctrine of Lapse).<br>• Introduced modern reforms: First Railway line (1853), Electric Telegraph, and Postal reforms.<br>• Annexed Punjab, Awadh, and lower Burma."
+        };
+
+        const warImages = {
+            "Robert Clive": "https://www.altnews.in/wp-content/uploads/2018/06/clive.jpg",
+            "Warren Hastings": "https://cdn.britannica.com/84/11184-050-1FB3B96C/Warren-Hastings-oil-painting-Tilly-Kettle-National.jpg?w=300",
+            "Charles Cornwallis": "https://www.worldhistory.org/img/r/p/1000x1200/19208.jpg.webp?v=1764640582-1720772154",
+            "Richard Wellesley": "https://upload.wikimedia.org/wikipedia/commons/f/f6/Richard_Wellesley_2.JPG",
+            "Lord Dalhousie": "https://historyunderyourfeet.wordpress.com/wp-content/uploads/2023/02/picture2.jpg"
+        };
+
+        const minYear = 1757;
+        const midYear = 1825; // Piecewise split
+        const maxYear = 1857;
+
+        function getPosition(year) {
+            if (year <= midYear) return ((year - minYear) / (midYear - minYear)) * 75;
+            return 75 + ((year - midYear) / (maxYear - midYear)) * 25;
+        }
+
+        let currentContext = { mode: "", index: null, data: null, isEnd: false, element: null };
+        let unlockedGov = new Array(governanceData.length).fill(false);
+        let completedGov = new Array(governanceData.length).fill(false);
+        let labelToggle = 0;
+
+        function initTimeline() {
+            const timeline = document.getElementById("unifiedTimeline");
+            governanceData.forEach((item, index) => {
+                let left = getPosition(item.start);
+                let right = getPosition(item.end);
+                let width = right - left;
+                let seg = document.createElement("div");
+                seg.className = "segment";
+                seg.style.left = left + "%";
+                seg.style.width = width + "%";
+                seg.onclick = () => {
+                    if (!unlockedGov[index]) return;
+                    if (completedGov[index]) showInfo(item.king, details[item.king], false);
+                    else openGuessModal("ruler", index, governanceData, false, seg);
+                };
+                timeline.appendChild(seg);
+                let startP = document.createElement("div");
+                startP.className = "year-point";
+                startP.style.left = left + "%";
+                startP.onclick = (e) => openGuessModal("year", index, governanceData, false, e.target);
+                timeline.appendChild(startP);
+                let endP = document.createElement("div");
+                endP.className = "year-point";
+                endP.style.left = right + "%";
+                endP.onclick = (e) => openGuessModal("year", index, governanceData, true, e.target);
+                timeline.appendChild(endP);
+            });
+            specialEvents.forEach((event, index) => {
+                let sp = document.createElement("div");
+                sp.className = "special-point";
+                sp.style.left = getPosition(event.year) + "%";
+                sp.onclick = (e) => {
+                    if (sp.classList.contains('guessed-locked')) showInfo(event.title, event.desc, false);
+                    else openGuessModal("special", index, event, false, e.target);
+                };
+                timeline.appendChild(sp);
+            });
+        }
+
+        function openGuessModal(mode, index, data, isEnd, element) {
+            currentContext = { mode, index, data, isEnd, element };
+            document.getElementById("modal").style.display = "block";
+            document.getElementById("answer").value = "";
+            document.getElementById("result").innerText = "";
+            document.getElementById("answer").focus();
+            if (mode === "year") document.getElementById("modalTitle").innerText = "Guess Year Point";
+            else if (mode === "ruler") document.getElementById("modalTitle").innerText = "Guess Governor-General";
+            else document.getElementById("modalTitle").innerText = "Type: Year = Name";
+        }
+
+        function checkAnswer() {
+            const userVal = document.getElementById("answer").value.toLowerCase().trim();
+            const resDiv = document.getElementById("result");
+            const { mode, index, data, isEnd, element } = currentContext;
+            if (mode === "year") {
+                const yr = isEnd ? data[index].end : data[index].start;
+                if (userVal === yr.toString()) {
+                    success(resDiv, "Correct!"); unlockedGov[index] = true;
+                    document.querySelectorAll(".segment")[index].classList.add("active");
+                    showYearLabel(yr); if (element) element.classList.add("disabled");
+                } else fail(resDiv, "Wrong! Year is " + yr);
+                setTimeout(() => closeModal(), 1200);
+            } 
+            else if (mode === "ruler") {
+                const name = data[index].king.toLowerCase();
+                if (userVal.includes(name.split(" ").slice(-1)[0]) || name.includes(userVal)) {
+                    success(resDiv, "Correct!"); element.classList.add("correct"); completedGov[index] = true;
+                    setTimeout(() => showInfo(data[index].king, details[data[index].king], false), 800);
+                } else {
+                    fail(resDiv, "Wrong! It was " + data[index].king);
+                    element.classList.add("wrong");
+                    setTimeout(() => showInfo(data[index].king, details[data[index].king], false), 1500);
+                }
+            }
+            else if (mode === "special") {
+                if (userVal === data.title.toLowerCase()) {
+                    success(resDiv, "Correct!"); showYearLabel(data.year);
+                    if (element) element.classList.add('guessed-locked');
+                    setTimeout(() => showInfo(data.title, data.desc, false), 800);
+                } else fail(resDiv, "Wrong! Correct: " + data.title);
+            }
+        }
+
+        function showSlide(slideNumber) {
+            document.querySelectorAll('.slide-container').forEach(s => s.classList.remove('active'));
+            document.getElementById('slide' + slideNumber).classList.add('active');
+        }
+
+        function showInfo(title, body, isWar) {
+            closeModal();
+            document.getElementById("infoTitle").innerText = title;
+            document.getElementById("infoBox").innerHTML = body;
+            const visualBtn = document.getElementById("visualBtn");
+            if (isWar || warImages[title] !== undefined) {
+                document.getElementById("warImg").src = warImages[title] || "";
+                visualBtn.style.display = "inline-block";
+            } else {
+                visualBtn.style.display = "none";
+            }
+            showSlide(1);
+            document.getElementById("infoModal").style.display = "block";
+        }
+
+        function showYearLabel(year) {
+            let left = getPosition(year);
+            let label = document.createElement("div");
+            label.className = "year-label " + (labelToggle % 2 === 0 ? "top" : "bottom");
+            label.style.left = left + "%"; label.innerText = year;
+            document.getElementById("unifiedTimeline").appendChild(label);
+            labelToggle++;
+        }
+
+        function success(el, msg) { el.innerText = msg; el.style.color = "#2ecc71"; }
+        function fail(el, msg) { el.innerText = msg; el.style.color = "#ff6b6b"; }
+        function closeModal() { document.getElementById("modal").style.display = "none"; }
+        function closeInfo() { document.getElementById("infoModal").style.display = "none"; }
+        document.getElementById("answer").addEventListener("keypress", (e) => { if (e.key === "Enter") checkAnswer(); });
+
+        initTimeline();
+    </script>
+</body>
+
+</html>

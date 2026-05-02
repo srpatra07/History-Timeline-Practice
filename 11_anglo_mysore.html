@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Anglo-Mysore Wars: Master Timeline</title>
+
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #141e30, #243b55);
+            color: white;
+            text-align: center;
+            margin: 0;
+            padding: 20px;
+        }
+
+        h1 { color: gold; text-shadow: 2px 2px 4px rgba(0,0,0,0.5); margin-bottom: 5px; }
+        .subtitle { color: #cbd5e1; margin-bottom: 100px; font-size: 0.9rem; }
+
+        .timeline-container {
+            margin: 150px auto; 
+            width: 95%;
+            max-width: 1400px;
+            position: relative;
+        }
+
+        .timeline {
+            position: relative;
+            width: 100%;
+            height: 16px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+        }
+
+        .segment {
+            position: absolute;
+            height: 100%;
+            background: #444;
+            cursor: not-allowed;
+            border-radius: 4px;
+            transition: all 0.3s;
+            z-index: 1;
+        }
+
+        .segment.active {
+            cursor: pointer;
+            background: #64748b;
+        }
+
+        .segment:hover.active {
+            background: gold;
+            box-shadow: 0 0 15px gold;
+        }
+
+        .year-point {
+            position: absolute;
+            top: -5px;
+            width: 22px;
+            height: 22px;
+            background: white;
+            border-radius: 50%;
+            border: 3px solid gold;
+            cursor: pointer;
+            z-index: 5;
+            transition: transform 0.2s;
+        }
+
+        .year-point:hover { transform: scale(1.3); }
+
+        .special-point {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            background: #3498db; 
+            border-radius: 50%;
+            border: 2px solid white;
+            cursor: pointer;
+            z-index: 6;
+            box-shadow: 0 0 8px #3498db;
+        }
+
+        .disabled { pointer-events: none; opacity: 0.5; filter: grayscale(1); }
+        .guessed-locked { border: 2px solid #2ecc71 !important; box-shadow: 0 0 10px #2ecc71 !important; }
+        .correct { background: #2ecc71 !important; box-shadow: 0 0 12px #2ecc71; }
+        .wrong { background: #e74c3c !important; box-shadow: 0 0 12px #e74c3c; }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(15, 23, 42, 0.98);
+            padding: 30px;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 600px;
+            max-height: 85vh;
+            overflow-y: auto;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.8), 0 0 15px gold;
+            z-index: 1000;
+            border: 1px solid gold;
+        }
+
+        .slide-container { display: none; }
+        .slide-container.active { display: block; animation: fadeIn 0.5s; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        #infoTitle { color: gold; font-size: 24px; margin-bottom: 15px; border-bottom: 2px solid gold; padding-bottom: 10px; }
+        .info-text { text-align: left; line-height: 1.8; font-size: 16px; background: rgba(255, 255, 255, 0.05); padding: 20px; border-radius: 8px; border-left: 5px solid gold; }
+        
+        .war-image { width: 100%; border-radius: 10px; margin-top: 15px; border: 2px solid gold; min-height: 200px; background: #222; }
+
+        input { padding: 12px; width: 85%; background: #0f172a; border: 1px solid gold; color: white; border-radius: 5px; margin-bottom: 10px; }
+        .btn-group { margin-top: 20px; display: flex; justify-content: center; gap: 10px; }
+        button { padding: 10px 25px; background: gold; border: none; border-radius: 5px; font-weight: bold; cursor: pointer; text-transform: uppercase; color: #0f172a; }
+
+        .year-label { position: absolute; font-size: 13px; color: gold; transform: translateX(-50%); white-space: nowrap; font-weight: bold; text-shadow: 1px 1px 2px black; }
+        .year-label.top { top: -45px; }
+        .year-label.bottom { top: 35px; }
+        .result { margin: 10px 0; font-weight: bold; font-size: 1.2rem; }
+    </style>
+</head>
+
+<body>
+
+    <h1>Anglo-Mysore Rivalry: The Era of Haider Ali & Tipu Sultan</h1>
+    <div class="subtitle">Focus: 1761 - 1881 | Guess White points for Years and Blue points for Events (Year = Name).</div>
+
+    <div class="timeline-container">
+        <div class="timeline" id="unifiedTimeline"></div>
+    </div>
+
+    <!-- Guessing Modal -->
+    <div class="modal" id="modal">
+        <h3 id="modalTitle"></h3>
+        <input id="answer" placeholder="e.g. 1769 = Treaty of Madras">
+        <div class="result" id="result"></div>
+        <button onclick="closeModal()">Close</button>
+    </div>
+
+    <!-- Information Modal -->
+    <div class="modal" id="infoModal">
+        <h3 id="infoTitle"></h3>
+        
+        <div id="slide1" class="slide-container active">
+            <div id="infoBox" class="info-text"></div>
+            <div class="btn-group">
+                <button id="visualBtn" onclick="showSlide(2)">Visual Aid →</button>
+                <button onclick="closeInfo()">Close</button>
+            </div>
+        </div>
+
+        <div id="slide2" class="slide-container">
+            <img id="warImg" class="war-image" src="" alt="Historical Visual">
+            <p style="font-size: 0.9rem; color: #ccc; margin-top: 10px;">Visual representation of the war or leader.</p>
+            <div class="btn-group">
+                <button onclick="showSlide(1)">← Back to Details</button>
+                <button onclick="closeInfo()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const governanceData = [
+            { start: 1767, end: 1769, king: "First Anglo-Mysore War" },
+            { start: 1780, end: 1784, king: "Second Anglo-Mysore War" },
+            { start: 1789, end: 1792, king: "Third Anglo-Mysore War" },
+            { start: 1798, end: 1799, king: "Fourth Anglo-Mysore War" }
+        ];
+
+        const specialEvents = [
+            { year: 1761, title: "1761 = Haider Ali", desc: "• Rose from horseman to de facto ruler of Mysore.<br>• Reorganized army on European lines with French support.<br>• Established an arms factory at <b>Dindigul</b>." },
+            { year: 1766, title: "1766 = Nizam allied with EIC", desc: "The Nizam of Hyderabad allied with the British for protection against Marathas, granting them the Northern Circars." },
+            { year: 1769, title: "1769 = Treaty of Madras", desc: "Ended 1st war. Promised territory restitution and mutual help if attacked by a third party." },
+            { year: 1771, title: "1771 = Mysore vs Marathas", desc: "Marathas attacked Mysore. The British broke the Treaty of Madras by refusing to help Haider Ali." },
+            { year: 1775, title: "1775 = American War of Independence", desc: "Global conflict between France and Britain. It led to tensions in India as Haider Ali grew close to the French." },
+            { year: 1782, title: "1782 = Death of Haider Ali", desc: "Haider Ali died of cancer during the 2nd war. Tipu Sultan took over the struggle." },
+            { year: 1784, title: "1784 = Treaty of Mangalore", desc: "Ended the 2nd war under Tipu Sultan. Both parties returned each other's territories and prisoners." },
+            { year: 1792, title: "1792 = Treaty of Seringapatam", desc: "• Ended 3rd war. Tipu surrendered half his empire.<br>• Paid huge war indemnity; two sons taken as hostages." },
+            { year: 1796, title: "1796 = Tipu became Tipu Sultan", desc: "• Following the Wodeyar ruler's death, Tipu assumed full sovereign titles.<br>• Formed a Board of Admiralty (42 ships); patron of Rocket technology.<br>• Supporter of French Revolution; member of the <b>Jacobin Club</b>.<br>• Planted the 'Tree of Liberty' at Seringapatam." },
+            { year: 1831, title: "1831 = William Bentinck took control", desc: "British annexed Mysore's administration on grounds of misgovernance." },
+            { year: 1881, title: "1881 = Lord Ripon restored Mysore", desc: "Lord Ripon restored the kingdom to the Wodeyar dynasty through the policy of rendition." }
+        ];
+
+        const warDetails = {
+            "First Anglo-Mysore War": `• <b>Cause:</b> Haider Ali's growing power and French alliance.<br>• <b>Between:</b> Nizam + British + Marathas vs. Haider Ali.<br>• <b>Result:</b> Haider neutralized the Nizam/Marathas with money/shares; British were defeated. Ended with Treaty of Madras.`,
+            "Second Anglo-Mysore War": `• <b>Cause:</b> British attacked Mahe (French port in Mysore).<br>• <b>Between:</b> Haider Ali + Nizam + Marathas vs. British.<br>• <b>Result:</b> Haider Ali died (1782); Tipu continued. Ended in a stalemate with Treaty of Mangalore.`,
+            "Third Anglo-Mysore War": `• <b>Cause:</b> Tipu attacked Travancore (British ally).<br>• <b>Between:</b> Tipu vs. Triple Alliance (British + Nizam + Marathas).<br>• <b>Result:</b> Lord Cornwallis defeated Tipu at Seringapatam. Ended with Treaty of Seringapatam.`,
+            "Fourth Anglo-Mysore War": `• <b>Cause:</b> Lord Wellesley accused Tipu of plotting with France.<br>• <b>Between:</b> Tipu vs. Generals Stuart, Harris, and Arthur Wellesley.<br>• <b>Result:</b> Tipu lost his life defending Seringapatam. Mysore became a subsidiary state.`
+        };
+
+        const warImages = {
+            "First Anglo-Mysore War": "",
+            "Second Anglo-Mysore War": "",
+            "Third Anglo-Mysore War": "",
+            "Fourth Anglo-Mysore War": "",
+            "1792 = Treaty of Seringapatam": ""
+        };
+
+        const minYear = 1761;
+        const midYear = 1805; // Pieceswise: expand 1760-1805
+        const maxYear = 1881;
+
+        function getPosition(year) {
+            if (year <= midYear) return ((year - minYear) / (midYear - minYear)) * 75;
+            return 75 + ((year - midYear) / (maxYear - midYear)) * 25;
+        }
+
+        let currentContext = { mode: "", index: null, data: null, isEnd: false, element: null };
+        let unlockedGov = new Array(governanceData.length).fill(false);
+        let completedGov = new Array(governanceData.length).fill(false);
+        let labelToggle = 0;
+
+        function initTimeline() {
+            const timeline = document.getElementById("unifiedTimeline");
+            governanceData.forEach((item, index) => {
+                let left = getPosition(item.start);
+                let right = getPosition(item.end);
+                let width = right - left;
+                let seg = document.createElement("div");
+                seg.className = "segment";
+                seg.style.left = left + "%";
+                seg.style.width = width + "%";
+                seg.onclick = () => {
+                    if (!unlockedGov[index]) return;
+                    if (completedGov[index]) showInfo(item.king, warDetails[item.king], true);
+                    else openGuessModal("ruler", index, governanceData, false, seg);
+                };
+                timeline.appendChild(seg);
+                let startP = document.createElement("div");
+                startP.className = "year-point";
+                startP.style.left = left + "%";
+                startP.onclick = (e) => openGuessModal("year", index, governanceData, false, e.target);
+                timeline.appendChild(startP);
+                let endP = document.createElement("div");
+                endP.className = "year-point";
+                endP.style.left = right + "%";
+                endP.onclick = (e) => openGuessModal("year", index, governanceData, true, e.target);
+                timeline.appendChild(endP);
+            });
+            specialEvents.forEach((event, index) => {
+                let sp = document.createElement("div");
+                sp.className = "special-point";
+                sp.style.left = getPosition(event.year) + "%";
+                sp.onclick = (e) => {
+                    if (sp.classList.contains('guessed-locked')) showInfo(event.title, event.desc, false);
+                    else openGuessModal("special", index, event, false, e.target);
+                };
+                timeline.appendChild(sp);
+            });
+        }
+
+        function openGuessModal(mode, index, data, isEnd, element) {
+            currentContext = { mode, index, data, isEnd, element };
+            document.getElementById("modal").style.display = "block";
+            document.getElementById("answer").value = "";
+            document.getElementById("result").innerText = "";
+            document.getElementById("answer").focus();
+            if (mode === "year") document.getElementById("modalTitle").innerText = "Guess Year Point";
+            else if (mode === "ruler") document.getElementById("modalTitle").innerText = "Guess Conflict Name";
+            else document.getElementById("modalTitle").innerText = "Type: Year = Name";
+        }
+
+        function checkAnswer() {
+            const userVal = document.getElementById("answer").value.toLowerCase().trim();
+            const resDiv = document.getElementById("result");
+            const { mode, index, data, isEnd, element } = currentContext;
+            if (mode === "year") {
+                const yr = isEnd ? data[index].end : data[index].start;
+                if (userVal === yr.toString()) {
+                    success(resDiv, "Correct!"); unlockedGov[index] = true;
+                    document.querySelectorAll(".segment")[index].classList.add("active");
+                    showYearLabel(yr); if (element) element.classList.add("disabled");
+                } else fail(resDiv, "Wrong! Year is " + yr);
+                setTimeout(() => closeModal(), 1200);
+            } 
+            else if (mode === "ruler") {
+                const name = data[index].king.toLowerCase();
+                if (userVal.includes(name.split(" ")[0]) || name.includes(userVal)) {
+                    success(resDiv, "Correct!"); element.classList.add("correct"); completedGov[index] = true;
+                    setTimeout(() => showInfo(data[index].king, warDetails[data[index].king], true), 800);
+                } else {
+                    fail(resDiv, "Wrong! It was " + data[index].king);
+                    element.classList.add("wrong");
+                    setTimeout(() => showInfo(data[index].king, warDetails[data[index].king], true), 1500);
+                }
+            }
+            else if (mode === "special") {
+                if (userVal === data.title.toLowerCase()) {
+                    success(resDiv, "Correct!"); showYearLabel(data.year);
+                    if (element) element.classList.add('guessed-locked');
+                    setTimeout(() => showInfo(data.title, data.desc, false), 800);
+                } else fail(resDiv, "Wrong! Answer: " + data.title);
+            }
+        }
+
+        function showSlide(slideNumber) {
+            document.querySelectorAll('.slide-container').forEach(s => s.classList.remove('active'));
+            document.getElementById('slide' + slideNumber).classList.add('active');
+        }
+
+        function showInfo(title, body, isWar) {
+            closeModal();
+            document.getElementById("infoTitle").innerText = title;
+            document.getElementById("infoBox").innerHTML = body;
+            const visualBtn = document.getElementById("visualBtn");
+            if (isWar || warImages[title]) {
+                document.getElementById("warImg").src = warImages[title] || "";
+                visualBtn.style.display = "inline-block";
+            } else {
+                visualBtn.style.display = "none";
+            }
+            showSlide(1);
+            document.getElementById("infoModal").style.display = "block";
+        }
+
+        function showYearLabel(year) {
+            let left = getPosition(year);
+            let label = document.createElement("div");
+            label.className = "year-label " + (labelToggle % 2 === 0 ? "top" : "bottom");
+            label.style.left = left + "%"; label.innerText = year;
+            document.getElementById("unifiedTimeline").appendChild(label);
+            labelToggle++;
+        }
+
+        function success(el, msg) { el.innerText = msg; el.style.color = "#2ecc71"; }
+        function fail(el, msg) { el.innerText = msg; el.style.color = "#ff6b6b"; }
+        function closeModal() { document.getElementById("modal").style.display = "none"; }
+        function closeInfo() { document.getElementById("infoModal").style.display = "none"; }
+        document.getElementById("answer").addEventListener("keypress", (e) => { if (e.key === "Enter") checkAnswer(); });
+
+        initTimeline();
+    </script>
+</body>
+
+</html>

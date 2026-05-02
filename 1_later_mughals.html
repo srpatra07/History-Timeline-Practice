@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Later Mughal Timeline</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            background: linear-gradient(135deg, #141e30, #243b55);
+            color: white;
+            text-align: center;
+        }
+
+        .timeline {
+            position: relative;
+            width: 90%;
+            height: 12px;
+            background: #ccc;
+            margin: 100px auto;
+            border-radius: 10px;
+            overflow: visible;
+        }
+
+        .segment {
+            position: absolute;
+            height: 100%;
+            background: #555;
+            cursor: not-allowed;
+        }
+
+        .segment.active {
+            cursor: pointer;
+            background: #888;
+        }
+
+        .segment:hover.active {
+            background: gold;
+        }
+
+        .year-point {
+            position: absolute;
+            top: -4px;
+            width: 15px;
+            height: 15px;
+            background: white;
+            border-radius: 50%;
+            border: 2px solid gold;
+            cursor: pointer;
+        }
+
+        .special-point {
+            position: absolute;
+            top: 0px;
+            width: 7px;
+            height: 7px;
+            background: red;
+            border-radius: 50%;
+            border: 2px solid white;
+            cursor: pointer;
+        }
+
+        .disabled {
+            pointer-events: none;
+            opacity: 0.5;
+        }
+
+        .correct {
+            background: #2ecc71 !important;
+        }
+
+        .wrong {
+            background: #e74c3c !important;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 50%; /* Centered better */
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(15, 25, 40, 0.98); /* Deeper, more solid background */
+            padding: 30px;
+            border-radius: 15px;
+            width: 90%; /* Responsive */
+            max-width: 550px; /* Increased width for readability */
+            max-height: 80vh; /* Prevents overflow off screen */
+            overflow-y: auto; /* Scrollable if text is long */
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5), 0 0 15px gold; /* Adds a regal glow */
+            z-index: 1000;
+            border: 1px solid rgba(255, 215, 0, 0.3);
+        }
+
+        .modal button {
+            margin-top: 25px;
+            padding: 10px 25px;
+            font-weight: bold;
+            text-transform: uppercase;
+            transition: all 0.3s;
+        }
+
+        .modal button:hover {
+            background: white;
+            color: #141e30;
+            transform: scale(1.05);
+        }
+
+        #kingName, #modalTitle {
+            color: gold;
+            font-size: 24px;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border-bottom: 2px solid rgba(255, 215, 0, 0.2);
+            padding-bottom: 10px;
+        }
+
+        input {
+            padding: 8px;
+            width: 90%;
+            margin-top: 10px;
+        }
+
+        button {
+            margin-top: 10px;
+            padding: 6px 12px;
+            background: gold;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .result {
+            margin-top: 10px;
+        }
+
+        .year-label {
+            position: absolute;
+            font-size: 12px;
+            color: gold;
+            transform: translateX(-50%);
+            white-space: nowrap;
+        }
+
+        /* Above the point */
+        .year-label.top {
+            top: -25px;
+        }
+
+        /* Below the point */
+        .year-label.bottom {
+            top: 20px;
+        }
+
+        #kingInfo {
+            text-align: left;
+            padding: 20px;
+            margin-top: 15px;
+            background: rgba(255, 255, 255, 0.08);
+            border-left: 5px solid gold;
+            border-radius: 8px;
+            
+            /* Typography improvements */
+            line-height: 1.8; /* Increased for easier reading */
+            font-size: 16px; /* Slightly larger */
+            color: #f0f0f0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            
+            max-width: 100%;
+            box-sizing: border-box;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>Mughal Timeline Game</h1>
+
+    <div class="timeline" id="timeline"></div>
+
+    <!-- Modal -->
+    <div class="modal" id="modal">
+        <h3 id="modalTitle"></h3>
+        <input id="answer" placeholder="Type answer">
+        <div class="result" id="result"></div>
+        <button onclick="closeModal()">Close</button>
+    </div>
+
+    <!-- Info Modal -->
+    <div class="modal" id="infoModal">
+        <h3 id="kingName"></h3>
+        <div id="kingInfo"></div>
+        <button onclick="closeInfo()">Close</button>
+    </div>
+
+    <script>
+        const data = [
+            { start: 1707, end: 1712, king: "Bahadur Shah" },
+            { start: 1712, end: 1713, king: "Jahandar Shah" },
+            { start: 1713, end: 1719, king: "Farukhsiyar" },
+            { start: 1719, end: 1748, king: "Muhammad Shah Rangila" },
+            { start: 1748, end: 1754, king: "Ahmed Shah Bahadur" },
+            { start: 1754, end: 1759, king: "Alamgir II" },
+            { start: 1759, end: 1806, king: "Shah Alam II" },
+            { start: 1806, end: 1837, king: "Akbar II" },
+            { start: 1837, end: 1857, king: "Bahadur Shah II" }
+        ];
+
+        const specialYears = [
+            { year: 1739 },
+            { year: 1761 },
+            { year: 1764 },
+            { year: 1757 }
+        ];
+
+        const specialDetails = {
+            1739: `<b>Battle of Karnal (1739)</b><br>• Fought between Nadir Shah and Mughal Empire<br>• Mughal side: Muhammad Shah Rangila, Saadat Khan, Nizam-ul-Mulk<br>• Nadir Shah decisively defeated the Mughals<br>• Led to invasion and sack of Delhi<br>• Looted Koh-i-Noor diamond and Peacock Throne`,
+            1757: `<b>Battle of Plassey (1757)</b><br>• Fought between British East India Company and Siraj-ud-Daulah<br>• Robert Clive led the British forces<br>• Mir Jafar betrayed Siraj-ud-Daulah<br>• British victory marked beginning of colonial rule in India<br>• Foundation of British political dominance in Bengal`,
+            1761: `<b>Third Battle of Panipat (1761)</b><br>• Fought between Marathas and Ahmad Shah Abdali<br>• One of the largest battles of 18th century<br>• Marathas suffered a crushing defeat<br>• Heavy casualties on both sides<br>• Halted Maratha expansion in North India`,
+            1764: `<b>Battle of Buxar (1764)</b><br>• Fought between British and combined forces of:<br>&nbsp;&nbsp;• Mir Qasim (Bengal)<br>&nbsp;&nbsp;• Shuja-ud-Daula (Awadh)<br>&nbsp;&nbsp;• Shah Alam II (Mughal Emperor)<br>• British victory established their supremacy in India<br>• Led to Treaty of Allahabad (1765)<br>• British got Diwani rights of Bengal, Bihar, Odisha`
+        };
+
+        const kingDetails = {
+            "Bahadur Shah": `• Also called Shah-e-Bekhbar (age ~65 at accession)<br>• Tried policy of conciliation<br>• Gave Mansab to Guru Gobind Singh<br>• Conflict with Banda Singh Bahadur after Guru's death<br>• Rajput Policy:<br>&nbsp;&nbsp;- Amber: Jai Singh vs Vijay Singh (failed settlement)<br>&nbsp;&nbsp;- Marwar: Ajit Singh restored<br>• Maratha Policy:<br>&nbsp;&nbsp;- Released Shahu<br>&nbsp;&nbsp;- Accepted Sardeshmukhi but not Chauth<br>• Allied with Chhatrasal (Bundela) & Churaman (Jat) against Banda Bahadur`,
+            "Jahandar Shah": `• Ruled with support of Zulfiqar Khan (Kingmaker)<br>• First Mughal ruler dominated by a noble faction<br>• Abolished Jaziya<br>• Introduced Ijarah system (revenue farming)<br>• Weak and pleasure-loving ruler`,
+            "Farukhsiyar": `• Became ruler with help of Sayyid Brothers (Kingmakers)<br>• Puppet ruler under Sayyid Brothers<br>• Abolished Jaziya & Pilgrimage tax again<br>• Executed Banda Singh Bahadur (1716)<br>• Issued Farman to East India Company (duty-free trade in Bengal)<br>• Sayyid Brothers formed alliances:<br>&nbsp;&nbsp;- Jats<br>&nbsp;&nbsp;- Rajputs<br>&nbsp;&nbsp;- Marathas (Shahu recognized; Peshwa Balaji Vishwanath got Chauth rights)`,
+            "Muhammad Shah Rangila": `• Eliminated Sayyid Brothers<br>• Known as Rangila (pleasure-loving)<br>• Nizam-ul-Mulk:<br>&nbsp;&nbsp;- Initially Wazir<br>&nbsp;&nbsp;- Later founded Hyderabad (1724)<br>• Battle of Shakrkheda (1724) = Mubraiz khan vs Nizam ul mulk (won)<br>• Rise of regional states:<br>&nbsp;&nbsp;- Bengal: Murshid Quli Khan<br>&nbsp;&nbsp;- Awadh: Saadat Khan<br>• Nadir Shah looted Delhi:<br>&nbsp;&nbsp;- Koh-i-Noor diamond<br>&nbsp;&nbsp;- Peacock Throne`,
+            "Ahmed Shah Bahadur": `• Incompetent ruler dominated by nobles<br>• Ahmad Shah Abdali invaded India (1748)<br>• Lost Punjab and Multan to Abdali (1752)<br>• Decline of Mughal authority accelerated`,
+            "Alamgir II": `• Puppet ruler under Imad-ul-Mulk<br>• Ahmad Shah Abdali captured Delhi during reign<br>• Najib-ud-Daula appointed as Mir Bakshi<br>• Continued political instability`,
+            "Shah Alam II": `• Witnessed Third Battle of Panipat (1761)<br>• Remained fugitive for ~12 years<br>• 1764: Battle of Buxar (defeat vs British)<br>• Treaty of Allahabad (1765):<br>&nbsp;&nbsp;- Became British pensioner<br>&nbsp;&nbsp;- Granted Diwani rights to British in Bengal<br>• Mughal emperor under British protection`,
+            "Akbar II": `• Nominal Mughal ruler under British control<br>• Granted title "Raja" to Raja Rammohan Roy<br>• Pension increased by British<br>• No real political power`,
+            "Bahadur Shah II": `• Also known as Bahadur Shah Zafar<br>• Last Mughal Emperor<br>• Symbolic leader of Revolt of 1857<br>• After revolt:<br>&nbsp;&nbsp;- Captured by British<br>&nbsp;&nbsp;- Exiled to Rangoon (Myanmar)<br>• End of Mughal dynasty`
+        };
+
+        const timeline = document.getElementById("timeline");
+        const modal = document.getElementById("modal");
+        const answer = document.getElementById("answer");
+        const result = document.getElementById("result");
+        const modalTitle = document.getElementById("modalTitle");
+
+        let min = data[0].start;
+        let max = data[data.length - 1].end;
+        let total = max - min;
+
+        let currentIndex = 0;
+        let mode = "";
+        let isEndPoint = false;
+        let currentSpecial = null;
+        let labelToggle = 0; // NEW: Counter to alternate labels
+
+        let segments = [];
+        let points = [];
+        let unlocked = new Array(data.length).fill(false);
+
+        // Build timeline
+        data.forEach((item, index) => {
+            let left = ((item.start - min) / total) * 100;
+            let width = ((item.end - item.start) / total) * 100;
+            if (width < 3) width = 3;
+
+            let seg = document.createElement("div");
+            seg.className = "segment";
+            seg.style.left = left + "%";
+            seg.style.width = width + "%";
+
+            seg.onclick = () => {
+                if (!unlocked[index] || seg.classList.contains("disabled")) return;
+                currentIndex = index;
+                mode = "ruler";
+                openModal();
+            };
+
+            timeline.appendChild(seg);
+            segments.push(seg);
+
+            let point = document.createElement("div");
+            point.className = "year-point";
+            point.style.left = left + "%";
+
+            point.onclick = () => {
+                if (point.classList.contains("disabled")) return;
+                currentIndex = index;
+                mode = "year";
+                isEndPoint = false;
+                openModal();
+            };
+
+            timeline.appendChild(point);
+            points.push(point);
+        });
+
+        // Final point (1857)
+        let lastPoint = document.createElement("div");
+        lastPoint.className = "year-point";
+        lastPoint.style.left = "100%";
+        lastPoint.onclick = () => {
+            if (lastPoint.classList.contains("disabled")) return;
+            currentIndex = data.length - 1;
+            mode = "year";
+            isEndPoint = true;
+            openModal();
+        };
+        timeline.appendChild(lastPoint);
+        points.push(lastPoint);
+
+        // Special event points
+        specialYears.forEach(item => {
+            let left = ((item.year - min) / total) * 100;
+            let sp = document.createElement("div");
+            sp.className = "special-point";
+            sp.style.left = left + "%";
+            sp.onclick = () => {
+                if (sp.classList.contains("disabled")) return;
+                mode = "special";
+                currentSpecial = item;
+                openModal();
+            };
+            timeline.appendChild(sp);
+        });
+
+        function openModal() {
+            modal.style.display = "block";
+            result.innerText = "";
+            answer.value = "";
+            answer.focus();
+            if (mode === "year") modalTitle.innerText = "Guess the Year";
+            else if (mode === "ruler") modalTitle.innerText = "Guess the Ruler";
+            else modalTitle.innerText = "Guess Event Year";
+        }
+
+        function closeModal() {
+            modal.style.display = "none";
+        }
+
+        answer.addEventListener("keypress", function (e) {
+            if (e.key === "Enter") checkAnswer();
+        });
+
+        function checkAnswer() {
+            let user = answer.value.toLowerCase().trim();
+            let correctYear = isEndPoint
+                ? data[currentIndex].end.toString()
+                : data[currentIndex].start.toString();
+
+            if (mode === "year") {
+                if (user === correctYear) {
+                    result.innerText = "Correct Year!";
+                    result.style.color = "lightgreen";
+                    unlocked[currentIndex] = true;
+                    segments[currentIndex].classList.add("active");
+                    let left = isEndPoint ? 100 : ((data[currentIndex].start - min) / total) * 100;
+                    showYearLabel(left, correctYear);
+                } else {
+                    result.innerText = "Wrong! " + correctYear;
+                    result.style.color = "red";
+                }
+                points[currentIndex].classList.add("disabled");
+                if (isEndPoint) lastPoint.classList.add("disabled");
+                setTimeout(() => modal.style.display = "none", 800);
+            }
+            else if (mode === "ruler") {
+                let correctKing = data[currentIndex].king.toLowerCase();
+                if (user.includes(correctKing.split(" ")[0])) {
+                    result.innerText = "Correct!";
+                    result.style.color = "lightgreen";
+                    segments[currentIndex].classList.add("correct");
+                } else {
+                    result.innerText = "Wrong! " + data[currentIndex].king;
+                    result.style.color = "red";
+                    segments[currentIndex].classList.add("wrong");
+                }
+                segments[currentIndex].classList.add("disabled");
+                setTimeout(() => {
+                    modal.style.display = "none";
+                    showInfo();
+                }, 800);
+            }
+            else if (mode === "special") {
+                let correctSpecialYear = currentSpecial.year.toString();
+                if (user === correctSpecialYear) {
+                    result.innerText = "Correct!";
+                    result.style.color = "lightgreen";
+                } else {
+                    result.innerText = "Wrong! " + correctSpecialYear;
+                    result.style.color = "red";
+                }
+                let left = ((currentSpecial.year - min) / total) * 100;
+                showYearLabel(left, correctSpecialYear);
+                setTimeout(() => {
+                    modal.style.display = "none";
+                    showSpecialInfo();
+                }, 800);
+            }
+        }
+
+        function showInfo() {
+            document.getElementById("kingName").innerText = data[currentIndex].king;
+            document.getElementById("kingInfo").innerHTML = kingDetails[data[currentIndex].king];
+            document.getElementById("infoModal").style.display = "block";
+        }
+
+        function showSpecialInfo() {
+            document.getElementById("kingName").innerText = "Event: " + currentSpecial.year;
+            document.getElementById("kingInfo").innerHTML = specialDetails[currentSpecial.year];
+            document.getElementById("infoModal").style.display = "block";
+        }
+
+        function closeInfo() {
+            document.getElementById("infoModal").style.display = "none";
+        }
+
+        // UPDATED: Logic to show labels one by one alternating top/bottom
+        function showYearLabel(left, year) {
+            let fixedLeft = left.toFixed(2) + "%";
+
+            // Safety: Remove labels at exact same position if they somehow exist
+            document.querySelectorAll('.year-label').forEach(el => {
+                if (el.dataset.pos === fixedLeft) el.remove();
+            });
+
+            // Alternate position based on toggle
+            let posClass = (labelToggle % 2 === 0) ? "top" : "bottom";
+
+            let label = document.createElement("div");
+            label.className = "year-label " + posClass;
+            label.style.left = fixedLeft;
+            label.dataset.pos = fixedLeft;
+            label.innerText = year;
+
+            timeline.appendChild(label);
+            
+            // Increment toggle for next label
+            labelToggle++;
+        }
+    </script>
+
+</body>
+
+</html>

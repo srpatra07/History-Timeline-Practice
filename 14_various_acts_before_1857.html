@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Constitutional Acts: Mastermind Edition</title>
+    <style>
+        :root {
+            --gold: #f1c40f;
+            --bg: #0f172a;
+            --glass: rgba(30, 41, 59, 0.7);
+            --border: rgba(241, 196, 15, 0.3);
+            --text: #f8fafc;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: radial-gradient(circle at top, #1e293b, #020617);
+            color: var(--text);
+            margin: 0;
+            min-height: 100vh;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        h1 {
+            margin-top: 40px;
+            color: var(--gold);
+            font-size: 2.5rem;
+            text-transform: uppercase;
+            letter-spacing: 4px;
+            text-shadow: 0 0 20px rgba(241, 196, 15, 0.4);
+        }
+
+        .subtitle {
+            color: #94a3b8;
+            margin-bottom: 50px;
+            font-style: italic;
+        }
+
+        /* Timeline Styling */
+        .timeline-container {
+            width: 90%;
+            max-width: 1200px;
+            margin: 100px 0;
+            position: relative;
+            background: var(--glass);
+            padding: 50px 20px;
+            border-radius: 20px;
+            border: 1px solid var(--border);
+            backdrop-filter: blur(10px);
+        }
+
+        .timeline-bar {
+            width: 100%;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.1);
+            position: relative;
+            border-radius: 2px;
+        }
+
+        .year-point {
+            position: absolute;
+            top: -13px;
+            width: 30px;
+            height: 30px;
+            background: #0f172a;
+            border: 3px solid #64748b;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 10;
+        }
+
+        .year-point:hover {
+            border-color: var(--gold);
+            transform: scale(1.4);
+            box-shadow: 0 0 20px var(--gold);
+        }
+
+        .year-point.unlocked {
+            background: var(--gold);
+            border-color: white;
+            box-shadow: 0 0 25px var(--gold);
+        }
+
+        .point-label {
+            position: absolute;
+            top: -40px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-weight: bold;
+            color: #94a3b8;
+            font-size: 0.9rem;
+            transition: color 0.3s;
+        }
+
+        .year-point.unlocked .point-label {
+            color: var(--gold);
+        }
+
+        /* Modal Styling */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            z-index: 1000;
+            backdrop-filter: blur(5px);
+        }
+
+        .modal-content {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: #1e293b;
+            padding: 40px;
+            border-radius: 15px;
+            border: 2px solid var(--gold);
+            text-align: center;
+            width: 500px;
+            box-shadow: 0 0 50px rgba(0, 0, 0, 0.5);
+        }
+
+        .modal-content input {
+            width: 90%;
+            padding: 15px;
+            margin: 20px 0;
+            background: #020617;
+            border: 1px solid var(--gold);
+            color: white;
+            font-size: 1.1rem;
+            text-align: center;
+            border-radius: 8px;
+        }
+
+        /* Dashboard Styling */
+        .dashboard {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #020617;
+            z-index: 2000;
+            padding: 30px;
+            box-sizing: border-box;
+            overflow-y: auto;
+        }
+
+        .dash-header {
+            position: sticky;
+            top: 0;
+            background: #020617;
+            padding: 20px 0;
+            border-bottom: 1px solid #1e293b;
+            margin-bottom: 30px;
+            z-index: 2001;
+        }
+
+        .back-btn {
+            background: transparent;
+            border: 1px solid var(--gold);
+            color: var(--gold);
+            padding: 8px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            float: left;
+            transition: all 0.3s;
+        }
+
+        .back-btn:hover {
+            background: var(--gold);
+            color: black;
+        }
+
+        .guess-box {
+            width: 60%;
+            padding: 15px;
+            font-size: 1.2rem;
+            border-radius: 30px;
+            border: 2px solid var(--gold);
+            background: #0f172a;
+            color: white;
+            text-align: center;
+            margin-top: 10px;
+        }
+
+        .strips-container {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .strip {
+            width: 90%;
+            padding: 15px 25px;
+            background: rgba(255, 255, 255, 0.03);
+            border-left: 5px solid #334155;
+            border-radius: 5px;
+            color: #475569;
+            font-size: 1rem;
+            transition: all 0.5s ease;
+            text-align: left;
+        }
+
+        .strip.revealed {
+            border-left-color: var(--gold);
+            background: rgba(241, 196, 15, 0.1);
+            color: white;
+            transform: scale(1.02);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .score-p {
+            color: var(--gold);
+            font-weight: bold;
+            font-size: 1.2rem;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>Constitutional History</h1>
+    <p class="subtitle">Format: Year = The [Name] act of [Year]</p>
+
+    <div class="timeline-container">
+        <div class="timeline-bar" id="timeline"></div>
+    </div>
+
+    <!-- Act Unlock Modal -->
+    <div class="modal-overlay" id="actModal">
+        <div class="modal-content">
+            <h2 id="modalTargetYear"></h2>
+            <input type="text" id="actInput" placeholder="1773 = The regulating act of 1773" autocomplete="off">
+            <p id="errorMsg" style="color: #ff6b6b; display:none;">Incorrect name or format!</p>
+            <p style="font-size: 0.8rem; color: #94a3b8;">Press Enter to Verify</p>
+        </div>
+    </div>
+
+    <!-- Feature Guessing Arena -->
+    <div class="dashboard" id="dashboard">
+        <div class="dash-header">
+            <button class="back-btn" onclick="closeDashboard()">← Back to Timeline</button>
+            <h2 id="dashTitle" style="color:var(--gold); margin: 0;"></h2>
+            <p id="dashScore" class="score-p">Points: 0 / 0</p>
+            <input type="text" id="featureGuess" class="guess-box"
+                placeholder="Guess a keyword (e.g. 'Supreme', 'Governor', 'Council')..." autocomplete="off">
+        </div>
+        <div class="strips-container" id="stripsList"></div>
+    </div>
+
+    <script>
+        const actsData = [
+            {
+                year: 1773, fullName: "1773 = The regulating act of 1773",
+                features: [
+                    { t: "Centralize administration by British government", k: ["centralize", "administration"] },
+                    { t: "COD placed under Court of Proprietors", k: ["proprietors", "cod"] },
+                    { t: "COD: 24 members, 1/4th retire annually (Permanent structure)", k: ["24", "retire", "permanent"] },
+                    { t: "Revenue handled by Treasury Dept; Civil/Military by Sec. of State", k: ["treasury", "secretary"] },
+                    { t: "Governor of Bengal to Governor General of Bengal", k: ["general", "bengal"] },
+                    { t: "4-member council sent from England to assist GG", k: ["council", "england", "members"] },
+                    { t: "Council: Philip Francis, Clavering, Monson, Barwell", k: ["francis", "clavering", "monson", "barwell"] },
+                    { t: "Decision taken by Majority but GG has casting vote", k: ["casting", "vote", "majority"] },
+                    { t: "Council tenure: 5 years or removal by King", k: ["5", "years", "tenure"] },
+                    { t: "Bombay and Madras presidencies made subordinate to Bengal", k: ["bombay", "madras", "subordinate"] },
+                    { t: "Prohibited private trade, bribes, or gifts from natives", k: ["trade", "bribe", "private", "gift"] },
+                    { t: "Established Supreme Court (1774) with Elijah Impey as CJ", k: ["supreme", "court", "impey", "justice"] }
+                ]
+            },
+            {
+                year: 1781, fullName: "1781 = The amending act of 1781",
+                features: [
+                    { t: "Remedial and supplementary act to fix 1773 Act", k: ["remedial", "supplementary"] },
+                    { t: "Exempted public servants' official actions from SC jurisdiction", k: ["exempt", "jurisdiction", "official"] }
+                ]
+            },
+            {
+                year: 1784, fullName: "1784 = Pitt's india act of 1784",
+                features: [
+                    { t: "Board of Control (BOC) formed in England", k: ["boc", "control"] },
+                    { t: "BOC access to all company papers", k: ["papers", "access"] },
+                    { t: "BOC approval mandatory for political affairs but not for Commercial affairs", k: ["political", "mandatory"] },
+                    { t: "BOC Composition: Chancellor of Exchequer, Secretary of State, and 4 Privy Councillors", k: ["chancellor", "secretary", "privy"] },
+                    { t: "Dual system of governance (BOC and COD)", k: ["dual", "governance"] },
+                    { t: "Reduced council members to three", k: ["three", "3"] },
+                    { t: "Commander-in-chief made mandatory in council", k: ["commander"] },
+                    { t: "GG in council given power over War, Diplomacy, and Revenue in other presidencies", k: ["war", "diplomacy", "revenue", "other presidencies"] },
+                    { t: "Unauthorized Wars and Treaties prohibited", k: ["prohibited", "treaty"] },
+                    { t: "Company territories officially called British possession", k: ["possession"] }
+                ]
+            },
+            {
+                year: 1786, fullName: "1786 = The act of 1786",
+                features: [
+                    { t: "Passed for Lord Cornwallis's specific demands", k: ["cornwallis", "demand"] },
+                    { t: "Power of both Governor General and Commander-in-chief", k: ["both", "commander"] },
+                    { t: "GG granted overriding power over Council in special cases", k: ["override", "extraordinary"] }
+                ]
+            },
+            {
+                year: 1793,
+                fullName: "1793 = The charter act of 1793",
+                features: [
+                    { t: "Renewed company charter for 20 years", k: ["renew", "20"] },
+                    { t: "Company political role defined on behalf of the British Crown i.e. Sovereignty of Crown", k: ["sovereignty", "crown", "behalf"] },
+                    { t: "BOC altered to President and two junior members", k: ["president", "junior", "members"] },
+                    { t: "Royal approval mandatory for GG, Governors, and Commander-in-Chief appointments", k: ["royal", "approval", "sanction", "king"] },
+                    { t: "Company to pay 5 lac pounds to British govt annually", k: ["5", "pound", "lac"] },
+                    { t: "Senior officials restricted from leaving India without permission", k: ["permission", "leave"] },
+                    { t: "Privilege/Country trade licenses for employees", k: ["privilege", "country"] },
+                    { t: "BOC salaries charged to Indian revenue (Home Charges)", k: ["home", "charges", "salaries"] },
+                    { t: "Separated Revenue administration from Judiciary", k: ["separate", "revenue", "judiciary"] },
+                    { t: "Rights/Property laws translated into Indian languages", k: ["translate", "language"] },
+                    { t: "Triggered by Napoleon's Continental system; Laissez-faire lobbying", k: ["napoleon", "lobbying", "laissez"] }
+                ]
+            },
+            {
+                year: 1813, fullName: "1813 = The charter act of 1813",
+                features: [
+                    { t: "Trade monopoly abolished except Tea and China", k: ["monopoly", "tea", "china"] },
+                    { t: "1 lakh rupees allotted for Indian education", k: ["lakh", "education"] },
+                    { t: "Shareholders got 10.5% dividend on the revenue of India", k: ["dividend", "10.5%", "shareholders"] },
+                    { t: "Christian missionaries allowed to preach in India", k: ["missionaries", "preach"] },
+                    { t: "Mandated separate accounts for commercial/territorial revenue", k: ["account", "commercial"] },
+                    { t: "Regulations to be placed before British Parliament for Discussions", k: ["parliament", "regulations"] },
+                    { t: "India formally recognized as a British Colony", k: ["colony"] }
+                ]
+            },
+            {
+                year: 1833,
+                fullName: "1833 = The charter act of 1833",
+                features: [
+                    { t: "Climax of administrative and legislative centralization", k: ["centralization", "peak", "climax"] },
+                    { t: "EIC became purely administrative; commercial role ended", k: ["purely", "commercial", "administrative"] },
+                    { t: "Ended trade monopoly over Tea and trade with China", k: ["tea", "china", "monopoly"] },
+                    { t: "Governor-General of Bengal became Governor-General of India", k: ["india", "general", "title"] },
+                    { t: "Lord William Bentinck appointed first Governor-General of India", k: ["bentinck", "william", "first"] },
+                    { t: "Added a fourth member (Law Member) to Executive Council", k: ["law", "member", "fourth"] },
+                    { t: "Lord Macaulay appointed first Law Member and Commission Head", k: ["macaulay", "president"] },
+                    { t: "Madras and Bombay Governors deprived of legislative powers", k: ["deprived", "legislative", "power"] },
+                    { t: "Established first Indian Law Commission for codification", k: ["commission", "codification", "laws"] },
+                    { t: "Created a new fourth Presidency of Agra", k: ["agra", "presidency"] },
+                    { t: "Allowed European immigration and property acquisition", k: ["immigration", "property", "european"] },
+                    { t: "Prohibited employment discrimination based on religion or birth", k: ["discrimination", "birth", "religion"] },
+                    { t: "Proposed open competition for civil services (Blocked by COD)", k: ["competition", "selection"] },
+                    { t: "Mandated abolition of slavery (Abolished in 1843)", k: ["slavery", "abolish"] },
+                    { t: "St. Helena transferred from Company to British Crown", k: ["helena", "crown", "island"] }
+                ]
+            },
+            {
+                year: 1853,
+                fullName: "1853 = The charter act of 1853",
+                features: [
+                    { t: "Last of the Charter Acts; first to have no fixed time limit", k: ["last", "limit", "period"] },
+                    { t: "Company held territories in trust until Parliament decided otherwise", k: ["trust", "parliament", "otherwise"] },
+                    { t: "Separated Legislative and Executive functions of Governor-General", k: ["separate", "functions", "legislative"] },
+                    { t: "Established 6-member Indian Legislative Council (Central Legislature)", k: ["central", "council", "six"] },
+                    { t: "Introduced local representation in the Central Legislature", k: ["local", "representation", "provincial"] },
+                    { t: "Legislative Council modeled on British Parliamentary procedures", k: ["parliament", "model", "procedure"] },
+                    { t: "Executive Council retained power to Veto legislative proposals", k: ["veto", "retained", "power"] },
+                    { t: "COD members reduced from 24 to 18 (6 nominated by Crown)", k: ["18", "eighteen", "nominated"] },
+                    { t: "Introduced Open Competitive Exam for Civil Services (ICS)", k: ["competition", "exam", "ics"] },
+                    { t: "Macaulay Committee (1854) appointed for Civil Service reforms", k: ["macaulay", "committee", "1854"] },
+                    { t: "Relieved GG of Bengal charge; appointed separate Lt. Governor", k: ["lieutenant", "governor", "bengal"] },
+                    { t: "Empowered to create new provinces for better administration", k: ["provinces", "creation", "new"] }
+                ]
+            }
+        ];
+
+        const unlockedIndices = new Set();
+        let currentIdx = -1;
+        let revealedCount = 0;
+
+        // Custom Scaling for Timeline (Non-Linear)
+        const customPos = { 1773: 0, 1781: 15, 1784: 25, 1786: 35, 1793: 50, 1813: 65, 1833: 82, 1853: 100 };
+
+        function init() {
+            const timeline = document.getElementById('timeline');
+            actsData.forEach((act, i) => {
+                const p = document.createElement('div');
+                p.className = 'year-point';
+                p.style.left = customPos[act.year] + '%';
+                p.innerHTML = `<div class="point-label">${act.year}</div>`;
+                p.onclick = () => {
+                    currentIdx = i;
+                    if (unlockedIndices.has(i)) openDashboard();
+                    else showModal();
+                };
+                timeline.appendChild(p);
+            });
+        }
+
+        function showModal() {
+            const modal = document.getElementById('actModal');
+            document.getElementById('modalTargetYear').innerText = "Act for " + actsData[currentIdx].year;
+            document.getElementById('actInput').value = '';
+            document.getElementById('errorMsg').style.display = 'none';
+            modal.style.display = 'block';
+            document.getElementById('actInput').focus();
+        }
+
+        // Close modal when clicking outside
+        window.onclick = (e) => {
+            if (e.target == document.getElementById('actModal')) document.getElementById('actModal').style.display = 'none';
+        };
+
+        document.getElementById('actInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                const val = e.target.value.trim().toLowerCase();
+                if (val === actsData[currentIdx].fullName.toLowerCase()) {
+                    unlockedIndices.add(currentIdx);
+                    document.querySelectorAll('.year-point')[currentIdx].classList.add('unlocked');
+                    document.getElementById('actModal').style.display = 'none';
+                    openDashboard();
+                } else {
+                    document.getElementById('errorMsg').style.display = 'block';
+                }
+            }
+        });
+
+        function openDashboard() {
+            const act = actsData[currentIdx];
+            document.getElementById('dashTitle').innerText = act.fullName;
+            revealedCount = 0;
+            const list = document.getElementById('stripsList');
+            list.innerHTML = '';
+
+            act.features.forEach((f, idx) => {
+                const strip = document.createElement('div');
+                strip.className = 'strip';
+                strip.id = 'strip-' + idx;
+                strip.innerText = "Locked Feature - Guess a keyword to reveal";
+                list.appendChild(strip);
+            });
+
+            updateScore();
+            document.getElementById('dashboard').style.display = 'block';
+            document.getElementById('featureGuess').value = '';
+            document.getElementById('featureGuess').focus();
+        }
+
+        document.getElementById('featureGuess').addEventListener('input', (e) => {
+            const val = e.target.value.toLowerCase().trim();
+            if (val.length < 3) return;
+
+            const act = actsData[currentIdx];
+            act.features.forEach((f, idx) => {
+                const strip = document.getElementById('strip-' + idx);
+                if (!strip.classList.contains('revealed')) {
+                    const match = f.k.some(key => val.includes(key));
+                    if (match) {
+                        strip.classList.add('revealed');
+                        strip.innerText = "✔ " + f.t;
+                        revealedCount++;
+                        updateScore();
+                        e.target.value = '';
+                    }
+                }
+            });
+        });
+
+        function updateScore() {
+            document.getElementById('dashScore').innerText = `Points: ${revealedCount} / ${actsData[currentIdx].features.length}`;
+        }
+
+        function closeDashboard() { document.getElementById('dashboard').style.display = 'none'; }
+
+        init();
+    </script>
+</body>
+
+</html>

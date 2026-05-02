@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Early British EIC: Master Timeline</title>
+
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f172a, #1e293b);
+            color: white;
+            text-align: center;
+            margin: 0;
+            padding: 20px;
+        }
+
+        h1 { color: gold; text-shadow: 2px 2px 4px rgba(0,0,0,0.5); margin-bottom: 5px; }
+        .subtitle { color: #cbd5e1; margin-bottom: 100px; font-size: 0.9rem; }
+
+        .timeline-container {
+            margin: 150px auto; 
+            width: 95%;
+            max-width: 1400px;
+            position: relative;
+        }
+
+        .timeline {
+            position: relative;
+            width: 100%;
+            height: 14px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+        }
+
+        .segment {
+            position: absolute;
+            height: 100%;
+            background: #444;
+            cursor: not-allowed;
+            border-radius: 4px;
+            transition: all 0.3s;
+            z-index: 1;
+        }
+
+        .segment.active {
+            cursor: pointer;
+            background: #64748b;
+        }
+
+        .segment:hover.active {
+            background: gold;
+            box-shadow: 0 0 15px gold;
+        }
+
+        .year-point {
+            position: absolute;
+            top: -5px;
+            width: 22px;
+            height: 22px;
+            background: white;
+            border-radius: 50%;
+            border: 3px solid gold;
+            cursor: pointer;
+            z-index: 5;
+            transition: transform 0.2s;
+        }
+
+        .year-point:hover { transform: scale(1.3); }
+
+        .special-point {
+            position: absolute;
+            top: 1px;
+            width: 12px;
+            height: 12px;
+            background: #3498db; 
+            border-radius: 50%;
+            border: 2px solid white;
+            cursor: pointer;
+            z-index: 6;
+            box-shadow: 0 0 8px #3498db;
+        }
+
+        .disabled {
+            pointer-events: none;
+            opacity: 0.5;
+            filter: grayscale(1);
+        }
+
+        .guessed-locked {
+            border: 2px solid #2ecc71 !important;
+            box-shadow: 0 0 10px #2ecc71 !important;
+        }
+
+        .correct { background: #2ecc71 !important; box-shadow: 0 0 12px #2ecc71; }
+        .wrong { background: #e74c3c !important; box-shadow: 0 0 12px #e74c3c; }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(15, 23, 42, 0.98);
+            padding: 30px;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 550px;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.8), 0 0 15px gold;
+            z-index: 1000;
+            border: 1px solid gold;
+        }
+
+        #infoTitle {
+            color: gold;
+            font-size: 24px;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            border-bottom: 2px solid rgba(255, 215, 0, 0.2);
+            padding-bottom: 10px;
+        }
+
+        #infoBox {
+            text-align: left;
+            line-height: 1.8;
+            font-size: 16px;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 20px;
+            border-radius: 8px;
+            border-left: 5px solid gold;
+        }
+
+        input {
+            padding: 12px;
+            width: 85%;
+            background: #0f172a;
+            border: 1px solid gold;
+            color: white;
+            border-radius: 5px;
+            margin-bottom: 10px;
+            font-size: 1rem;
+        }
+
+        button {
+            padding: 10px 25px;
+            background: gold;
+            border: none;
+            border-radius: 5px;
+            font-weight: bold;
+            cursor: pointer;
+            text-transform: uppercase;
+        }
+
+        .year-label {
+            position: absolute;
+            font-size: 13px;
+            color: gold;
+            transform: translateX(-50%);
+            white-space: nowrap;
+            font-weight: bold;
+            text-shadow: 1px 1px 2px black;
+        }
+        .year-label.top { top: -45px; }
+        .year-label.bottom { top: 35px; }
+
+        .result { margin: 10px 0; font-weight: bold; font-size: 1.1rem; }
+    </style>
+</head>
+
+<body>
+
+    <h1>Early British East India Company (1599 - 1717)</h1>
+    <div class="subtitle">Click White points for years. Blue points require full input (e.g. 1691 = Dastaks given).</div>
+
+    <div class="timeline-container">
+        <div class="timeline" id="unifiedTimeline"></div>
+    </div>
+
+    <!-- Guessing Modal -->
+    <div class="modal" id="modal">
+        <h3 id="modalTitle"></h3>
+        <input id="answer" placeholder="Type answer here...">
+        <div class="result" id="result"></div>
+        <button onclick="closeModal()">Close</button>
+    </div>
+
+    <!-- Information Modal -->
+    <div class="modal" id="infoModal">
+        <h3 id="infoTitle"></h3>
+        <div id="infoBox"></div>
+        <button onclick="closeInfo()">Close</button>
+    </div>
+
+    <script>
+        const governanceData = [
+            { start: 1608, end: 1611, king: "Captain William Hawkins" },
+            { start: 1615, end: 1619, king: "Sir Thomas Roe" }
+        ];
+
+        const specialEvents = [
+            { year: 1599, title: "1599 = John Mildenhall", desc: "• First English adventurer to reach Akbar's court at Agra via Persia.<br>• Formation of the 'Merchant Adventurers' group in London." },
+            { year: 1600, title: "1600 = Formation of English EIC", desc: "• Charter granted by Queen Elizabeth I on Dec 31st.<br>• Initial focus on the spice trade in Java, Sumatra, and the Moluccas.<br>• First Governor: Thomas Smith. Commander: James Lancaster (Ship: Red Dragon).<br>• Joint stock company of 125 shareholders, popularly known as 'John Company'." },
+            { year: 1612, title: "1612 = Battle of Swally", desc: "• British naval victory over the Portuguese near Surat.<br>• Emperor Jahangir was impressed, significantly raising British prestige at the Mughal court." },
+             { year: 1613, title: "1613 = Factory at Surat", desc: "• First permanent British factory established in India." },
+            { year: 1623, title: "1623 = Amboyna Massacre", desc: "• Dutch VOC officials executed English traders in the Spice Islands.<br>• This event led the British to pivot their focus almost exclusively toward the Indian subcontinent." },
+            { year: 1628, title: "1628 = Factory at Armagaon", desc: "• Established a trade post on the Coromandel Coast." },
+            { year: 1632, title: "1632 = Golden Firman by Golconda for trading", desc: "• Sultan of Golconda allowed free trade in his ports for a fixed annual payment." },
+            { year: 1633, title: "1633 = Factory at Hariharpur and Balasore in Odisha", desc: "• The first English factories established in Eastern India." },
+            { year: 1639, title: "1639 = Permission for Fortified factory at Madras", desc: "• Francis Day obtained the lease for Madras; built <b>Fort St. George</b>.<br>• Madras replaced Masulipatnam as HQ and became the first Presidency." },
+            { year: 1651, title: "1651 = Initial trade at Bengal", desc: "• Expansion into Bengal with factories at Hooghly, Kasimbazar, Rajmahal, and Patna." },
+            { year: 1662, title: "1662 = Bombay occupied", desc: "• Gifted to King Charles II as dowry from the Portuguese.<br>• Gerald Aungier (1st Governor) developed the city; Bombay replaced Surat as Western HQ in 1687." },
+            { year: 1688, title: "1688 = Sieze of Hooghly", desc: "• Military conflict between the EIC and Emperor Aurangzeb (Child's War).<br>• Resulted in the British being temporarily driven out before being pardoned." },
+            { year: 1690, title: "1690 = Factory at Sutanati by Job Charnock", desc: "• Settlement that later grew into Calcutta.<br>• EIC bought Fort Devanampattinam, renaming it Fort St. David." },
+            { year: 1691, title: "1691 = Dastaks given", desc: "• Governor of Bengal granted free trade passes (Dastaks) to the EIC." },
+            { year: 1698, title: "1698 = Zamindari rights of kalikata, sutanati, govindpur", desc: "• Acquisition of the three villages that formed Calcutta.<br>• Fort William established (1700); Sir Charles Eyre became the first President." },
+            { year: 1717, title: "1717 = Firman by Farukhsiyar", desc: "• The <b>Magna Carta</b> of the Company.<br>• Granted duty-free trade in Bengal and the right to issue Dastaks for an annual fee of ₹3000." }
+        ];
+
+        const details = {
+            "Captain William Hawkins": `• Reached Jahangir's court in 1608.<br>• Spoke Turkish, which pleased Jahangir, who titled him <b>'English Khan'</b>.<br>• Failed to establish a factory at Surat due to Portuguese diplomatic pressure.<br>• 1611 : First Factory at Masulipatnam.`,
+            "Sir Thomas Roe": `• Ambassador of King James I.<br>• Stayed 3 years at the Mughal court.<br>• Secured a Firman for free trade and established factories at Agra, Ahmedabad, and Bharuch.`
+        };
+
+        const minYear = 1599;
+        const midYear = 1650; 
+        const maxYear = 1717;
+
+        function getPosition(year) {
+            if (year <= midYear) return ((year - minYear) / (midYear - minYear)) * 65;
+            return 65 + ((year - midYear) / (maxYear - midYear)) * 35;
+        }
+
+        let currentContext = { mode: "", index: null, data: null, isEnd: false, element: null };
+        let unlockedGov = new Array(governanceData.length).fill(false);
+        let completedGov = new Array(governanceData.length).fill(false);
+        let labelToggle = 0;
+
+        function initTimeline() {
+            const timeline = document.getElementById("unifiedTimeline");
+
+            governanceData.forEach((item, index) => {
+                let left = getPosition(item.start);
+                let right = getPosition(item.end);
+                let width = right - left;
+
+                let seg = document.createElement("div");
+                seg.className = "segment";
+                seg.style.left = left + "%";
+                seg.style.width = width + "%";
+                seg.onclick = () => {
+                    if (!unlockedGov[index]) return;
+                    if (completedGov[index]) showInfo(item.king, details[item.king]);
+                    else openGuessModal("ruler", index, governanceData, false, seg);
+                };
+                timeline.appendChild(seg);
+
+                let startP = document.createElement("div");
+                startP.className = "year-point";
+                startP.style.left = left + "%";
+                startP.onclick = (e) => openGuessModal("year", index, governanceData, false, e.target);
+                timeline.appendChild(startP);
+
+                let endP = document.createElement("div");
+                endP.className = "year-point";
+                endP.style.left = right + "%";
+                endP.onclick = (e) => openGuessModal("year", index, governanceData, true, e.target);
+                timeline.appendChild(endP);
+            });
+
+            specialEvents.forEach((event, index) => {
+                let left = getPosition(event.year);
+                let sp = document.createElement("div");
+                sp.className = "special-point";
+                sp.style.left = left + "%";
+                sp.onclick = (e) => {
+                    if (sp.classList.contains('guessed-locked')) showInfo(event.title, event.desc);
+                    else openGuessModal("special", index, event, false, e.target);
+                };
+                timeline.appendChild(sp);
+            });
+        }
+
+        function openGuessModal(mode, index, data, isEnd, element) {
+            currentContext = { mode, index, data, isEnd, element };
+            document.getElementById("modal").style.display = "block";
+            document.getElementById("answer").value = "";
+            document.getElementById("result").innerText = "";
+            document.getElementById("answer").focus();
+
+            if (mode === "year") document.getElementById("modalTitle").innerText = "Guess Year Point";
+            else if (mode === "ruler") document.getElementById("modalTitle").innerText = "Guess Representative Name";
+            else document.getElementById("modalTitle").innerText = "Type: Year = Name";
+        }
+
+        function checkAnswer() {
+            const userVal = document.getElementById("answer").value.toLowerCase().trim();
+            const resDiv = document.getElementById("result");
+            const { mode, index, data, isEnd, element } = currentContext;
+
+            if (mode === "year") {
+                const correctYear = isEnd ? data[index].end : data[index].start;
+                if (userVal === correctYear.toString()) {
+                    success(resDiv, "Correct!");
+                    unlockedGov[index] = true;
+                    document.querySelectorAll(".segment")[index].classList.add("active");
+                    showYearLabel(correctYear);
+                    if (element) element.classList.add("disabled");
+                } else fail(resDiv, "Wrong! Year is " + correctYear);
+                setTimeout(() => closeModal(), 1200);
+            } 
+            else if (mode === "ruler") {
+                const correctName = data[index].king.toLowerCase();
+                if (userVal.includes(correctName.split(" ")[1]) || correctName.includes(userVal)) {
+                    success(resDiv, "Correct!");
+                    element.classList.add("correct");
+                    completedGov[index] = true;
+                    setTimeout(() => showInfo(data[index].king, details[data[index].king]), 800);
+                } else {
+                    fail(resDiv, "Wrong! It was " + data[index].king);
+                    element.classList.add("wrong");
+                    setTimeout(() => showInfo(data[index].king, details[data[index].king]), 1500);
+                }
+            }
+            else if (mode === "special") {
+                if (userVal === data.title.toLowerCase()) {
+                    success(resDiv, "Correct!");
+                    showYearLabel(data.year);
+                    if (element) element.classList.add('guessed-locked');
+                    setTimeout(() => showInfo(data.title, data.desc), 800);
+                } else {
+                    // Update: Show the actual correct answer on failure
+                    fail(resDiv, "Wrong! Correct: " + data.title);
+                }
+            }
+        }
+
+        function showYearLabel(year) {
+            let left = getPosition(year);
+            let posClass = (labelToggle % 2 === 0) ? "top" : "bottom";
+            let label = document.createElement("div");
+            label.className = "year-label " + posClass;
+            label.style.left = left + "%";
+            label.innerText = year;
+            document.getElementById("unifiedTimeline").appendChild(label);
+            labelToggle++;
+        }
+
+        function showInfo(title, body) {
+            closeModal();
+            document.getElementById("infoTitle").innerText = title;
+            document.getElementById("infoBox").innerHTML = body;
+            document.getElementById("infoModal").style.display = "block";
+        }
+
+        function success(el, msg) { el.innerText = msg; el.style.color = "#2ecc71"; }
+        function fail(el, msg) { el.innerText = msg; el.style.color = "#ff6b6b"; }
+        function closeModal() { document.getElementById("modal").style.display = "none"; }
+        function closeInfo() { document.getElementById("infoModal").style.display = "none"; }
+
+        document.getElementById("answer").addEventListener("keypress", (e) => { if (e.key === "Enter") checkAnswer(); });
+
+        initTimeline();
+    </script>
+</body>
+
+</html>

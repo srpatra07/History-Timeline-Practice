@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dutch East India Company (VOC) Master Timeline</title>
+
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f172a, #1e293b);
+            color: white;
+            text-align: center;
+            margin: 0;
+            padding: 20px;
+        }
+
+        h1 { color: gold; text-shadow: 2px 2px 4px rgba(0,0,0,0.5); margin-bottom: 5px; }
+        .subtitle { color: #cbd5e1; margin-bottom: 40px; font-size: 0.9rem; }
+
+        .timeline-container {
+            margin: 80px auto; 
+            width: 95%;
+            max-width: 1400px;
+            position: relative;
+        }
+
+        .timeline-header {
+            text-align: left;
+            color: gold;
+            font-weight: bold;
+            font-size: 1.1rem;
+            margin-bottom: 60px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border-left: 4px solid gold;
+            padding-left: 10px;
+        }
+
+        .timeline {
+            position: relative;
+            width: 100%;
+            height: 14px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            margin-bottom: 120px;
+        }
+
+        .segment {
+            position: absolute;
+            height: 100%;
+            background: #444;
+            cursor: not-allowed;
+            border-radius: 4px;
+            transition: all 0.3s;
+            z-index: 1;
+        }
+
+        .segment.active {
+            cursor: pointer;
+            background: #64748b;
+        }
+
+        .segment:hover.active {
+            background: gold;
+            box-shadow: 0 0 15px gold;
+        }
+
+        .year-point {
+            position: absolute;
+            top: -5px;
+            width: 22px;
+            height: 22px;
+            background: white;
+            border-radius: 50%;
+            border: 3px solid gold;
+            cursor: pointer;
+            z-index: 5;
+            transition: transform 0.2s;
+        }
+
+        .year-point:hover { transform: scale(1.3); }
+
+        .special-point {
+            position: absolute;
+            top: 1px;
+            width: 12px;
+            height: 12px;
+            background: #3498db; 
+            border-radius: 50%;
+            border: 2px solid white;
+            cursor: pointer;
+            z-index: 6;
+            box-shadow: 0 0 8px #3498db;
+        }
+
+        .disabled {
+            pointer-events: none;
+            opacity: 0.5;
+            filter: grayscale(1);
+        }
+
+        .guessed-locked {
+            border: 2px solid #2ecc71 !important;
+            box-shadow: 0 0 10px #2ecc71 !important;
+        }
+
+        .correct { background: #2ecc71 !important; box-shadow: 0 0 12px #2ecc71; }
+        .wrong { background: #e74c3c !important; box-shadow: 0 0 12px #e74c3c; }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(15, 23, 42, 0.98);
+            padding: 30px;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 550px;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.8), 0 0 15px gold;
+            z-index: 1000;
+            border: 1px solid gold;
+        }
+
+        #infoTitle {
+            color: gold;
+            font-size: 24px;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            border-bottom: 2px solid rgba(255, 215, 0, 0.2);
+            padding-bottom: 10px;
+        }
+
+        #infoBox {
+            text-align: left;
+            line-height: 1.8;
+            font-size: 16px;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 20px;
+            border-radius: 8px;
+            border-left: 5px solid gold;
+        }
+
+        input {
+            padding: 12px;
+            width: 85%;
+            background: #0f172a;
+            border: 1px solid gold;
+            color: white;
+            border-radius: 5px;
+            margin-bottom: 10px;
+            font-size: 1rem;
+        }
+
+        button {
+            padding: 10px 25px;
+            background: gold;
+            border: none;
+            border-radius: 5px;
+            font-weight: bold;
+            cursor: pointer;
+            text-transform: uppercase;
+        }
+
+        .year-label {
+            position: absolute;
+            font-size: 12px;
+            color: gold;
+            transform: translateX(-50%);
+            white-space: nowrap;
+            font-weight: bold;
+            text-shadow: 1px 1px 2px black;
+        }
+        .year-label.top { top: -45px; }
+        .year-label.bottom { top: 35px; }
+
+        .result { margin: 10px 0; font-weight: bold; font-size: 1.2rem; }
+    </style>
+</head>
+
+<body>
+
+    <h1>Dutch Settlements in India (VOC)</h1>
+    <div class="subtitle">Separate timelines for General Events and Administrative Settlements. Type full "Year = Name" for Blue points.</div>
+
+    <div class="timeline-container">
+        <div class="timeline-header">Timeline 1: Historical Events & Governor Generals</div>
+        <div class="timeline" id="eventTimeline"></div>
+
+        <div class="timeline-header">Timeline 2: Factories, Forts & Administrative Units</div>
+        <div class="timeline" id="factoryTimeline"></div>
+    </div>
+
+    <!-- Guessing Modal -->
+    <div class="modal" id="modal">
+        <h3 id="modalTitle"></h3>
+        <input id="answer" placeholder="e.g. 1602 = Dutch East India Company formed">
+        <div class="result" id="result"></div>
+        <button onclick="closeModal()">Close</button>
+    </div>
+
+    <!-- Information Modal -->
+    <div class="modal" id="infoModal">
+        <h3 id="infoTitle"></h3>
+        <div id="infoBox"></div>
+        <button onclick="closeInfo()">Close</button>
+    </div>
+
+    <script>
+        // Timeline 1 Duration Data (Governor Generals Only)
+        const ggDurationData = [
+            { start: 1617, end: 1629, king: "Jan Pieterszoon Coen" },
+            { start: 1636, end: 1645, king: "Anthony van Diemen" }
+        ];
+
+        // Timeline 1 Special Events
+        const specialEvents = [
+            { year: 1596, title: "1596 = Houtman reached Java (Indonesia)", desc: "• First Dutch expedition to the East Indies.<br>• Led by Cornelis de Houtman, establishing the spice route for the Netherlands." },
+            { year: 1602, title: "1602 = Dutch East India Company formed", desc: "• Formation of the VOC (Vereenigde Oostindische Compagnie).<br>• World's first publicly traded company and first to issue shares." },
+            { year: 1605, title: "1605 = Capture of Amboyna", desc: "• The Dutch captured Amboyna from the Portuguese.<br>• Significant victory that shifted the spice trade monopoly to the VOC." },
+            { year: 1608, title: "1608 = Pulicat as Headquarters", desc: "• Strategic trade hub established for textiles to Indonesia.<br>• Key center for Indigo and Opium trade.<br>• Involved in minting gold coins at Cochin and Pondicherry." },
+            { year: 1620, title: "1620 = Peace treaty", desc: "• Agreement signed between the English and Dutch to regulate trade rivalry in the East Indies." },
+            { year: 1623, title: "1623 = Amboyna Massacre", desc: "• Dutch authorities executed twenty men (including ten Englishmen) accused of treason.<br>• This brutal event effectively drove the British out of Indonesia to focus on India." },
+            { year: 1650, title: "1650 = Dutch vs British (I)", desc: "• Outbreak of conflicts mirroring the First Anglo-Dutch War." },
+            { year: 1660, title: "1660 = Dutch vs British (II)", desc: "• Continued naval and trade rivalry between the two powers." },
+            { year: 1667, title: "1667 = Fierce battle between Dutch and British", desc: "• British agreed to withdraw claims from Indonesia.<br>• In exchange, the Dutch retired from India and focused exclusively on Indonesia." },
+            { year: 1741, title: "1741 = Battle of Colachel", desc: "• Defeat against Marthanda Varma of Travancore.<br>• Captain Eustachius De Lannoy was captured and later trained the Travancore army in modern techniques." },
+            { year: 1759, title: "1759 = Battle of Bedara", desc: "• Decisive clash where the British defeated the Dutch.<br>• Resulted in the total loss of Dutch political power in India." },
+            { year: 1795, title: "1795 = Kew Letters", desc: "• Prince William V of Orange fled to England due to fear of Napoleon.<br>• Letters directed Dutch governors to surrender colonies to the British to keep them out of French hands." }
+        ]; 
+
+        // Timeline 2 Factories & Administrative Units (All Special Points)
+        const factoryEvents = [
+            { year: 1605, title: "1605 = factory at Masulipatnam", desc: "• First Dutch factory established on the Coromandel coast." },
+            { year: 1606, title: "1606 = factory at Petapuli (Nizampatnam)", desc: "• Second establishment shortly after Masulipatnam." },
+            { year: 1608, title: "1608 = Pulicat as Headquarters and Fort Galderia", desc: "• Pulicat became the nerve center for VOC trade in India; Fort Galderia built as a stronghold." },
+            { year: 1608, title: "1608 = Governorate of Coromandel", desc: "• Administrative unit established to handle textile trade used as barter for Indonesian spices." },
+            { year: 1616, title: "1616 = factory at Surat", desc: "• Entry into the Mughal trade network." },
+            { year: 1616, title: "1616 = Directorate of Suratte", desc: "• Administrative unit focused on Indigo and trade with the Mughal court." },
+            { year: 1618, title: "1618 = Jahangir Firman", desc: "• Official decree from Emperor Jahangir granting trade rights." },
+            { year: 1627, title: "1627 = Pipely", desc: "• Early Dutch factory in the Bengal region." },
+            { year: 1635, title: "1635 = Chinsurah and Fort Gustavus", desc: "• Significant settlement in Bengal; Fort Gustavus built as the main defense." },
+            { year: 1655, title: "1655 = Directorate of Bengal", desc: "• Administrative unit for the high-value trade in Silk, Saltpetre, and Opium." },
+            { year: 1658, title: "1658 = Governorate of Ceylon", desc: "• Unit formed to maintain total monopoly over the Cinnamon trade." },
+            { year: 1663, title: "1663 = Commandment of Malabar", desc: "• Established to control the Black Pepper trade in South-Western India." },
+            { year: 1690, title: "1690 = Nagapattinam as HQ", desc: "• Headquarters shifted from Pulicat to Nagapattinam." },
+            { year: 1759, title: "1759 = Battle of Bedara", desc: "• The final defeat for Dutch settlements against the British East India Company." }
+        ];
+
+        const details = {
+            "Jan Pieterszoon Coen": `• Founder of Batavia (Jakarta).<br>• Architect of the Dutch spice monopoly.<br>• Responsible for the Amboyna Massacre; Englishmen were interrogated and executed during his tenure.`,
+            "Anthony van Diemen": `• Governor-General who expanded VOC influence significantly.<br>• Captured Trincomalee (1638) in Sri Lanka.<br>• Patronized Abel Tasman's voyage resulting in the discovery of Tasmania (1642).`
+        };
+
+        const minYear = 1596;
+        const midYear = 1680; 
+        const maxYear = 1795;
+
+        function getPosition(year) {
+            if (year <= midYear) return ((year - minYear) / (midYear - minYear)) * 70;
+            return 70 + ((year - midYear) / (maxYear - midYear)) * 30;
+        }
+
+        let currentContext = { mode: "", index: null, data: null, isEnd: false, element: null, timelineId: "" };
+        let unlockedGov = new Array(ggDurationData.length).fill(false);
+        let completedGov = new Array(ggDurationData.length).fill(false);
+        let labelToggle = 0;
+
+        function renderTimeline(timelineId, durationData, pointData) {
+            const timeline = document.getElementById(timelineId);
+
+            if (durationData) {
+                durationData.forEach((item, index) => {
+                    let left = getPosition(item.start);
+                    let width = getPosition(item.end) - left;
+                    let seg = document.createElement("div");
+                    seg.className = "segment";
+                    seg.style.left = left + "%";
+                    seg.style.width = width + "%";
+                    seg.onclick = () => {
+                        if (!unlockedGov[index]) return;
+                        if (completedGov[index]) showInfo(item.king, details[item.king]);
+                        else openGuessModal("ruler", index, durationData, false, seg, timelineId);
+                    };
+                    timeline.appendChild(seg);
+
+                    let startP = document.createElement("div");
+                    startP.className = "year-point";
+                    startP.style.left = left + "%";
+                    startP.onclick = (e) => openGuessModal("year", index, durationData, false, e.target, timelineId);
+                    timeline.appendChild(startP);
+
+                    let endP = document.createElement("div");
+                    endP.className = "year-point";
+                    endP.style.left = getPosition(item.end) + "%";
+                    endP.onclick = (e) => openGuessModal("year", index, durationData, true, e.target, timelineId);
+                    timeline.appendChild(endP);
+                });
+            }
+
+            pointData.forEach((event, index) => {
+                let left = getPosition(event.year);
+                let sp = document.createElement("div");
+                sp.className = "special-point";
+                sp.style.left = left + "%";
+                sp.onclick = (e) => {
+                    if (sp.classList.contains('guessed-locked')) showInfo(event.title, event.desc);
+                    else openGuessModal("special", index, event, false, e.target, timelineId);
+                };
+                timeline.appendChild(sp);
+            });
+        }
+
+        function openGuessModal(mode, index, data, isEnd, element, timelineId) {
+            currentContext = { mode, index, data, isEnd, element, timelineId };
+            document.getElementById("modal").style.display = "block";
+            document.getElementById("answer").value = "";
+            document.getElementById("result").innerText = "";
+            document.getElementById("answer").focus();
+
+            if (mode === "year") document.getElementById("modalTitle").innerText = "Guess Year Point";
+            else if (mode === "ruler") document.getElementById("modalTitle").innerText = "Guess Governor General";
+            else document.getElementById("modalTitle").innerText = "Type: Year = Name";
+        }
+
+        function checkAnswer() {
+            const userVal = document.getElementById("answer").value.toLowerCase().trim();
+            const resDiv = document.getElementById("result");
+            const { mode, index, data, isEnd, element, timelineId } = currentContext;
+
+            if (mode === "year") {
+                const correctYear = isEnd ? data[index].end : data[index].start;
+                if (userVal === correctYear.toString()) {
+                    success(resDiv, "Correct!");
+                    unlockedGov[index] = true;
+                    if (timelineId === "eventTimeline") {
+                        document.querySelectorAll("#eventTimeline .segment")[index].classList.add("active");
+                    }
+                    showYearLabel(correctYear, timelineId);
+                    if (element) element.classList.add("disabled");
+                } else fail(resDiv, "Wrong! Year is " + correctYear);
+                setTimeout(() => closeModal(), 1200);
+            } 
+            else if (mode === "ruler") {
+                const correctName = data[index].king.toLowerCase();
+                if (userVal.includes(correctName.split(" ")[0]) || correctName.includes(userVal)) {
+                    success(resDiv, "Correct!");
+                    element.classList.add("correct");
+                    completedGov[index] = true;
+                    setTimeout(() => showInfo(data[index].king, details[data[index].king]), 800);
+                } else {
+                    fail(resDiv, "Wrong! It was " + data[index].king);
+                    element.classList.add("wrong");
+                    setTimeout(() => showInfo(data[index].king, details[data[index].king]), 1500);
+                }
+            }
+            else if (mode === "special") {
+                if (userVal === data.title.toLowerCase()) {
+                    success(resDiv, "Correct!");
+                    showYearLabel(data.year, timelineId);
+                    if (element) element.classList.add('guessed-locked');
+                    setTimeout(() => showInfo(data.title, data.desc), 800);
+                } else fail(resDiv, "Wrong! Match exactly: " + data.title);
+            }
+        }
+
+        function showYearLabel(year, timelineId) {
+            let left = getPosition(year);
+            let posClass = (labelToggle % 2 === 0) ? "top" : "bottom";
+            let label = document.createElement("div");
+            label.className = "year-label " + posClass;
+            label.style.left = left + "%";
+            label.innerText = year;
+            document.getElementById(timelineId).appendChild(label);
+            labelToggle++;
+        }
+
+        function showInfo(title, body) {
+            closeModal();
+            document.getElementById("infoTitle").innerText = title;
+            document.getElementById("infoBox").innerHTML = body;
+            document.getElementById("infoModal").style.display = "block";
+        }
+
+        function success(el, msg) { el.innerText = msg; el.style.color = "#2ecc71"; }
+        function fail(el, msg) { el.innerText = msg; el.style.color = "#ff6b6b"; }
+        function closeModal() { document.getElementById("modal").style.display = "none"; }
+        function closeInfo() { document.getElementById("infoModal").style.display = "none"; }
+
+        document.getElementById("answer").addEventListener("keypress", (e) => { if (e.key === "Enter") checkAnswer(); });
+
+        renderTimeline("eventTimeline", ggDurationData, specialEvents);
+        renderTimeline("factoryTimeline", null, factoryEvents);
+    </script>
+</body>
+
+</html>

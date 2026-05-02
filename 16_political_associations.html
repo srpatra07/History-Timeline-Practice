@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Indian Political Awakening: Timeline Game</title>
+
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+            background-attachment: fixed;
+            color: white;
+            text-align: center;
+            margin: 0;
+            padding: 20px;
+        }
+
+        h1 { color: #f1c40f; text-shadow: 2px 2px 4px rgba(0,0,0,0.5); margin-bottom: 5px; }
+        .subtitle { color: #bdc3c7; margin-bottom: 100px; font-size: 0.9rem; }
+
+        .timeline-container {
+            margin: 150px auto; 
+            width: 95%;
+            max-width: 1400px;
+            position: relative;
+        }
+
+        .timeline {
+            position: relative;
+            width: 100%;
+            height: 12px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+        }
+
+        .segment {
+            position: absolute;
+            height: 100%;
+            background: #34495e;
+            cursor: not-allowed;
+            border-radius: 4px;
+            transition: all 0.3s;
+            z-index: 1;
+        }
+
+        .segment.active {
+            cursor: pointer;
+            background: #7f8c8d;
+        }
+
+        .segment:hover.active {
+            background: #f1c40f;
+            box-shadow: 0 0 15px #f1c40f;
+        }
+
+        .year-point {
+            position: absolute;
+            top: -7px;
+            width: 24px;
+            height: 24px;
+            background: #ecf0f1;
+            border-radius: 50%;
+            border: 3px solid #f1c40f;
+            cursor: pointer;
+            z-index: 5;
+            transition: transform 0.2s;
+        }
+
+        .year-point:hover { transform: scale(1.3); }
+
+        .disabled { pointer-events: none; opacity: 0.5; filter: grayscale(1); }
+        .correct { background: #27ae60 !important; box-shadow: 0 0 10px #27ae60; }
+        .wrong { background: #c0392b !important; box-shadow: 0 0 10px #c0392b; }
+
+        /* Modals */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(26, 26, 46, 0.98);
+            padding: 30px;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 600px;
+            max-height: 85vh;
+            overflow-y: auto;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.8), 0 0 15px #f1c40f;
+            z-index: 1000;
+            border: 1px solid #f1c40f;
+        }
+
+        #infoTitle { color: #f1c40f; font-size: 24px; margin-bottom: 15px; border-bottom: 2px solid #f1c40f; padding-bottom: 10px; }
+        .info-text { text-align: left; line-height: 1.6; font-size: 15px; background: rgba(255, 255, 255, 0.05); padding: 15px; border-radius: 8px; border-left: 5px solid #f1c40f; }
+        
+        .fact-badge {
+            display: inline-block;
+            background: #f1c40f;
+            color: #1a1a2e;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-weight: bold;
+            font-size: 0.8rem;
+            margin-bottom: 10px;
+        }
+
+        input { padding: 12px; width: 85%; background: #16213e; border: 1px solid #f1c40f; color: white; border-radius: 5px; margin-bottom: 10px; outline: none; }
+        button { padding: 10px 25px; background: #f1c40f; border: none; border-radius: 5px; font-weight: bold; cursor: pointer; text-transform: uppercase; color: #1a1a2e; margin-top: 10px;}
+        button:hover { background: #d4ac0d; }
+
+        .year-label { position: absolute; font-size: 13px; color: #f1c40f; transform: translateX(-50%); white-space: nowrap; font-weight: bold; }
+        .year-label.top { top: -45px; }
+        .year-label.bottom { top: 35px; }
+        .result { margin: 10px 0; font-weight: bold; font-size: 1.1rem; }
+    </style>
+</head>
+
+<body>
+
+    <h1>The Road to 1885: Pre-Congress Era</h1>
+    <div class="subtitle">Unlock the political associations that shaped Modern India. Guess the Year Points first!</div>
+
+    <div class="timeline-container">
+        <div class="timeline" id="mainTimeline"></div>
+    </div>
+
+    <!-- Guessing Modal -->
+    <div class="modal" id="guessModal">
+        <h3 id="modalTitle"></h3>
+        <p id="modalHint" style="font-size: 0.9rem; color: #bdc3c7;"></p>
+        <input id="userInput" placeholder="Type here...">
+        <div class="result" id="resultText"></div>
+        <button onclick="checkUserAnswer()">Submit</button>
+        <button onclick="closeModal()" style="background: #7f8c8d; margin-left: 10px;">Cancel</button>
+    </div>
+
+    <!-- Info Modal -->
+    <div class="modal" id="infoModal">
+        <h3 id="infoTitle"></h3>
+        <div id="infoContent" class="info-text"></div>
+        <button onclick="closeInfo()">Close</button>
+    </div>
+
+    <script>
+        const associationData = [
+            { 
+                year: 1836, 
+                name: "Bangbhasha Prakashika Sabha", 
+                founders: "Associates of Raja Ram Mohan Roy", 
+                details: "<b>Key Significance:</b> The first organized political association in India.<br><b>Objectives:</b> Worked for administrative reforms, education spread, and sending Indian demands to the British Parliament." 
+            },
+            { 
+                year: 1838, 
+                name: "Landholders' Society", 
+                founders: "Dwarkanath Tagore, Radhakanta Deb, Prasanna Kumar Tagore", 
+                details: "<b>Also Known As:</b> Zamindari Association.<br><b>Focus:</b> Primarily protected the interests of landlords. Demanded extension of Permanent Settlement and reforms in judiciary/police." 
+            },
+            { 
+                year: 1851, 
+                name: "British Indian Association", 
+                founders: "Raja Radhakanta Deb (Pres), Debendranath Tagore (Sec)", 
+                details: "<b>Formation:</b> Merged Landholders' Society and British India Society.<br><b>Event:</b> Sent a petition to British Parliament in 1852 for a separate legislature and reduction in official salaries." 
+            },
+            { 
+                year: 1866, 
+                name: "East India Association", 
+                founders: "Dadabhai Naoroji", 
+                details: "<b>Location:</b> London.<br><b>Purpose:</b> To discuss Indian matters with British citizens and retired officials to influence British public opinion on Indian welfare." 
+            },
+            { 
+                year: 1870, 
+                name: "Poona Sarvajanik Sabha", 
+                founders: "M.G. Ranade, S.H. Chiplunkar, G.V. Joshi", 
+                details: "<b>Role:</b> Served as a mediating body between the government and the people. Popularized peasants' legal rights.<br><b>Legacy:</b> Shaper of prominent leaders like Bal Gangadhar Tilak." 
+            },
+            { 
+                year: 1876, 
+                name: "Indian Association", 
+                founders: "Surendranath Banerjee, Ananda Mohan Bose", 
+                details: "<b>Major Agitation:</b> Led the Indian Civil Service Agitation against reduction of age limit (21 to 19).<br><b>Legacy:</b> Known as the forerunner of the INC; merged with it in 1886." 
+            },
+            { 
+                year: 1884, 
+                name: "Madras Mahajan Sabha", 
+                founders: "M. Veeraraghavachariar, G. Subramania Iyer, P. Anandacharlu", 
+                details: "<b>Demands:</b> Greater representation for Indians and the creation of Legislative Councils.<br><b>Action:</b> Sent a delegation to England in 1885." 
+            },
+            { 
+                year: 1885, 
+                name: "Indian National Congress", 
+                founders: "A.O. Hume (Founder), W.C. Banerjee (First Pres)", 
+                details: "<b>First Session:</b> Bombay (Gokuldas Tejpal Sanskrit College), attended by 72 delegates.<br><b>Safety Valve Theory:</b> Some believe it was formed to release growing Indian discontent to protect the British Empire." 
+            }
+        ];
+
+        const minYear = 1830;
+        const maxYear = 1890;
+        const range = maxYear - minYear;
+
+        let currentActiveIdx = -1;
+        let unlocked = new Array(associationData.length).fill(false);
+        let labelsUsed = 0;
+
+        function getLeft(yr) { return ((yr - minYear) / range) * 100; }
+
+        function init() {
+            const timeline = document.getElementById("mainTimeline");
+            associationData.forEach((item, i) => {
+                const pos = getLeft(item.year);
+                
+                // Segment between points (if applicable)
+                if (i > 0) {
+                    const prevPos = getLeft(associationData[i-1].year);
+                    const seg = document.createElement("div");
+                    seg.className = "segment";
+                    seg.id = "seg-" + i;
+                    seg.style.left = prevPos + "%";
+                    seg.style.width = (pos - prevPos) + "%";
+                    seg.onclick = () => handleSegmentClick(i);
+                    timeline.appendChild(seg);
+                }
+
+                // The Year Point
+                const pt = document.createElement("div");
+                pt.className = "year-point";
+                pt.id = "pt-" + i;
+                pt.style.left = pos + "%";
+                pt.onclick = () => openGuessModal(i);
+                timeline.appendChild(pt);
+            });
+        }
+
+        function openGuessModal(idx) {
+            currentActiveIdx = idx;
+            const item = associationData[idx];
+            document.getElementById("guessModal").style.display = "block";
+            document.getElementById("modalTitle").innerText = "Guess the Founding Year";
+            document.getElementById("modalHint").innerText = "Hint: " + item.name;
+            document.getElementById("userInput").value = "";
+            document.getElementById("resultText").innerText = "";
+            document.getElementById("userInput").focus();
+        }
+
+        function checkUserAnswer() {
+            const val = document.getElementById("userInput").value.trim();
+            const correctYear = associationData[currentActiveIdx].year.toString();
+            const res = document.getElementById("resultText");
+
+            if (val === correctYear) {
+                res.innerText = "Correct! " + associationData[currentActiveIdx].name + " was founded.";
+                res.style.color = "#27ae60";
+                markPointCorrect(currentActiveIdx);
+                setTimeout(closeModal, 1200);
+            } else {
+                res.innerText = "Incorrect. Try again!";
+                res.style.color = "#c0392b";
+            }
+        }
+
+        function markPointCorrect(idx) {
+            const pt = document.getElementById("pt-" + idx);
+            pt.classList.add("correct");
+            unlocked[idx] = true;
+            
+            // Show Year Label
+            const label = document.createElement("div");
+            label.className = "year-label " + (labelsUsed % 2 === 0 ? "top" : "bottom");
+            label.style.left = getLeft(associationData[idx].year) + "%";
+            label.innerText = associationData[idx].year;
+            document.getElementById("mainTimeline").appendChild(label);
+            labelsUsed++;
+
+            // Activate adjacent segments
+            if (idx > 0 && unlocked[idx-1]) document.getElementById("seg-" + idx).classList.add("active");
+            if (idx < associationData.length - 1 && unlocked[idx+1]) document.getElementById("seg-" + (idx+1)).classList.add("active");
+        }
+
+        function handleSegmentClick(idx) {
+            if (!unlocked[idx] || !unlocked[idx-1]) return;
+            const item = associationData[idx];
+            document.getElementById("infoTitle").innerText = item.name;
+            document.getElementById("infoContent").innerHTML = `
+                <div class="fact-badge">Founders</div><br>${item.founders}<br><br>
+                ${item.details}
+            `;
+            document.getElementById("infoModal").style.display = "block";
+        }
+
+        function closeModal() { document.getElementById("guessModal").style.display = "none"; }
+        function closeInfo() { document.getElementById("infoModal").style.display = "none"; }
+
+        window.onclick = function(event) {
+            if (event.target.className === 'modal') { closeModal(); closeInfo(); }
+        }
+
+        init();
+    </script>
+</body>
+
+</html>

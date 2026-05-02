@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>British Governance Policies: Master Timeline</title>
+
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f172a, #1e293b);
+            background-attachment: fixed;
+            color: white;
+            text-align: center;
+            margin: 0;
+            padding: 20px;
+        }
+
+        h1 { color: gold; text-shadow: 2px 2px 4px rgba(0,0,0,0.5); margin-bottom: 5px; }
+        .subtitle { color: #cbd5e1; margin-bottom: 100px; font-size: 0.9rem; }
+
+        .timeline-container {
+            margin: 150px auto; 
+            width: 95%;
+            max-width: 1400px;
+            position: relative;
+        }
+
+        .timeline {
+            position: relative;
+            width: 100%;
+            height: 16px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+        }
+
+        .segment {
+            position: absolute;
+            height: 100%;
+            background: #444;
+            cursor: not-allowed;
+            border-radius: 4px;
+            transition: all 0.3s;
+            z-index: 1;
+        }
+
+        .segment.active {
+            cursor: pointer;
+            background: #64748b;
+        }
+
+        .segment:hover.active {
+            background: gold;
+            box-shadow: 0 0 15px gold;
+        }
+
+        .year-point {
+            position: absolute;
+            top: -5px;
+            width: 22px;
+            height: 22px;
+            background: white;
+            border-radius: 50%;
+            border: 3px solid gold;
+            cursor: pointer;
+            z-index: 5;
+            transition: transform 0.2s;
+        }
+
+        .year-point:hover { transform: scale(1.3); }
+
+        .disabled { pointer-events: none; opacity: 0.5; filter: grayscale(1); }
+        .correct { background: #2ecc71 !important; box-shadow: 0 0 10px #2ecc71; }
+        .wrong { background: #e74c3c !important; box-shadow: 0 0 10px #e74c3c; }
+
+        /* Modals */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(15, 25, 40, 0.98);
+            padding: 30px;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 600px;
+            max-height: 85vh;
+            overflow-y: auto;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.8), 0 0 15px gold;
+            z-index: 1000;
+            border: 1px solid gold;
+        }
+
+        .slide-container { display: none; }
+        .slide-container.active { display: block; animation: fadeIn 0.5s; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        #infoTitle { color: gold; font-size: 24px; margin-bottom: 15px; border-bottom: 2px solid gold; padding-bottom: 10px; }
+        .info-text { text-align: left; line-height: 1.8; font-size: 16px; background: rgba(255, 255, 255, 0.05); padding: 20px; border-radius: 8px; border-left: 5px solid gold; }
+        
+        .policy-image { width: 100%; border-radius: 10px; margin-top: 15px; border: 2px solid gold; min-height: 200px; background: #222; }
+
+        input { padding: 12px; width: 85%; background: #0f172a; border: 1px solid gold; color: white; border-radius: 5px; margin-bottom: 10px; }
+        .btn-group { margin-top: 20px; display: flex; justify-content: center; gap: 10px; }
+        button { padding: 10px 25px; background: gold; border: none; border-radius: 5px; font-weight: bold; cursor: pointer; text-transform: uppercase; color: #0f172a; }
+
+        .year-label { position: absolute; font-size: 13px; color: gold; transform: translateX(-50%); white-space: nowrap; font-weight: bold; text-shadow: 1px 1px 2px black; }
+        .year-label.top { top: -45px; }
+        .year-label.bottom { top: 35px; }
+        .result { margin: 10px 0; font-weight: bold; font-size: 1.2rem; }
+    </style>
+</head>
+
+<body>
+
+    <h1>British Policy Towards Princely States</h1>
+    <div class="subtitle">From Ring Fence to Federation (1757 - 1947). Guess White Points to unlock Policy Eras.</div>
+
+    <div class="timeline-container">
+        <div class="timeline" id="unifiedTimeline"></div>
+    </div>
+
+    <!-- Interaction Modal -->
+    <div class="modal" id="modal">
+        <h3 id="modalTitle"></h3>
+        <input id="answer" placeholder="Type answer here...">
+        <div class="result" id="result"></div>
+        <button onclick="closeModal()">Close</button>
+    </div>
+
+    <!-- Two-Slide Info Modal -->
+    <div class="modal" id="infoModal">
+        <h3 id="infoTitle"></h3>
+        
+        <div id="slide1" class="slide-container active">
+            <div id="infoBox" class="info-text"></div>
+            <div class="btn-group">
+                <button onclick="showSlide(2)">Visual Aid →</button>
+                <button onclick="closeInfo()">Close</button>
+            </div>
+        </div>
+
+        <div id="slide2" class="slide-container">
+            <img id="policyImg" class="policy-image" src="" alt="Historical Map/Illustration">
+            <p style="font-size: 0.9rem; color: #ccc; margin-top: 10px;">Visual representation of the policy era.</p>
+            <div class="btn-group">
+                <button onclick="showSlide(1)">← Back to Details</button>
+                <button onclick="closeInfo()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const governanceData = [
+            { start: 1757, end: 1813, king: "Policy of Ring Fence" },
+            { start: 1813, end: 1857, king: "Policy of Subordinate Isolation" },
+            { start: 1857, end: 1935, king: "Policy of Subordinate Union" },
+            { start: 1935, end: 1947, king: "Policy of Federation" }
+        ];
+
+        const details = {
+            "Policy of Ring Fence": `• <b>Objective:</b> To create a 'Ring Fence' around British territories by defending the borders of neighboring states.<br>• <b>Buffer States:</b> Territories like Awadh were maintained as buffers to protect Bengal from Maratha and Afghan invasions.<br>• <b>Political Influence:</b> Company's political influence grew as they provided troops for the defense of these states at the ruler's cost.<br>• <b>Subsidiary Alliance:</b> Perfected by <b>Richard Wellesley</b>, this forced states to accept a British Resident and a permanent Company army, effectively ending their sovereignty.`,
+            
+            "Policy of Subordinate Isolation": `• <b>Paramountcy:</b> Introduced by <b>Lord Hastings</b>, declaring British authority as supreme over all Indian states.<br>• <b>External Sovereignty:</b> States surrendered all rights to make treaties or declare war, becoming subordinate to the British.<br>• <b>Isolation:</b> States were isolated from one another to prevent any unified rebellion against the British.<br>• <b>Doctrine of Lapse:</b> Perfected by Dalhousie, this allowed the British to annex states if a ruler died without a natural heir.`,
+            
+            "Policy of Subordinate Union": `• <b>Post-1857 Shift:</b> The British abandoned the policy of annexation to ensure the loyalty of Princes against future revolts.<br>• <b>Crown Rule:</b> Sovereignty shifted from the Company to the British Crown. The Princes became 'Partners' but were completely subordinate.<br>• <b>Price of Cooperation:</b> The Butler Committee (1927) emphasized that 'Paramountcy must remain Paramount' and must evolve with changing times.<br>• <b>End of Isolation:</b> The British began involving Princes in Imperial conferences and governance to counter the rising Nationalist movement.`,
+            
+            "Policy of Federation": `• <b>Constitutional Integration:</b> The <b>Government of India Act 1935</b> proposed an All-India Federation including both Provinces and Princely States.<br>• <b>Condition for Joining:</b> States could join the federation by signing an 'Instrument of Accession.'<br>• <b>Failure:</b> The Federation never came into existence as the Princes feared losing their internal autonomy.<br>• <b>Lapse of Paramountcy:</b> In 1947, the Indian Independence Act declared the lapse of Paramountcy, leaving states technically independent before their eventual integration into India/Pakistan.`
+        };
+
+        const policyImages = {
+            "Policy of Ring Fence": "",
+            "Policy of Subordinate Isolation": "",
+            "Policy of Subordinate Union": "",
+            "Policy of Federation": ""
+        };
+
+        const minYear = 1757;
+        const maxYear = 1947;
+        const totalRange = maxYear - minYear;
+
+        let currentContext = { mode: "", index: null, data: null, isEnd: false, element: null };
+        let unlockedGov = new Array(governanceData.length).fill(false);
+        let completedGov = new Array(governanceData.length).fill(false);
+        let labelToggle = 0;
+
+        function getPosition(year) { return ((year - minYear) / totalRange) * 100; }
+
+        function initTimeline() {
+            const timeline = document.getElementById("unifiedTimeline");
+            governanceData.forEach((item, index) => {
+                let left = getPosition(item.start);
+                let right = getPosition(item.end);
+                let width = right - left;
+                let seg = document.createElement("div");
+                seg.className = "segment";
+                seg.style.left = left + "%";
+                seg.style.width = width + "%";
+                seg.onclick = () => {
+                    if (!unlockedGov[index]) return;
+                    if (completedGov[index]) showInfo(item.king, details[item.king]);
+                    else openGuessModal("ruler", index, governanceData, false, seg);
+                };
+                timeline.appendChild(seg);
+                let startP = document.createElement("div");
+                startP.className = "year-point";
+                startP.style.left = left + "%";
+                startP.onclick = (e) => openGuessModal("year", index, governanceData, false, e.target);
+                timeline.appendChild(startP);
+                if (index === governanceData.length - 1) {
+                    let endP = document.createElement("div");
+                    endP.className = "year-point";
+                    endP.style.left = right + "%";
+                    endP.onclick = (e) => openGuessModal("year", index, governanceData, true, e.target);
+                    timeline.appendChild(endP);
+                }
+            });
+        }
+
+        function openGuessModal(mode, index, data, isEnd, element) {
+            currentContext = { mode, index, data, isEnd, element };
+            document.getElementById("modal").style.display = "block";
+            document.getElementById("answer").value = "";
+            document.getElementById("result").innerText = "";
+            document.getElementById("answer").focus();
+            if (mode === "year") document.getElementById("modalTitle").innerText = "Guess Year Point";
+            else if (mode === "ruler") document.getElementById("modalTitle").innerText = "Guess Policy Name";
+        }
+
+        function checkAnswer() {
+            const userVal = document.getElementById("answer").value.toLowerCase().trim();
+            const resDiv = document.getElementById("result");
+            const { mode, index, data, isEnd, element } = currentContext;
+            if (mode === "year") {
+                const yr = isEnd ? data[index].end : data[index].start;
+                if (userVal === yr.toString()) {
+                    success(resDiv, "Correct!"); unlockedGov[index] = true;
+                    document.querySelectorAll(".segment")[index].classList.add("active");
+                    showYearLabel(yr); if (element) element.classList.add("disabled");
+                } else fail(resDiv, "Wrong! Year is " + yr);
+                setTimeout(() => closeModal(), 1200);
+            } 
+            else if (mode === "ruler") {
+                const name = data[index].king.toLowerCase();
+                // Check if user input matches a key part of the policy name
+                if (userVal.includes(name.split(" ")[2]) || name.includes(userVal)) {
+                    success(resDiv, "Correct!"); element.classList.add("correct"); completedGov[index] = true;
+                    setTimeout(() => showInfo(data[index].king, details[data[index].king]), 800);
+                } else {
+                    fail(resDiv, "Wrong! It was " + data[index].king);
+                    element.classList.add("wrong");
+                    setTimeout(() => showInfo(data[index].king, details[data[index].king]), 1500);
+                }
+            }
+        }
+
+        function showSlide(slideNumber) {
+            document.querySelectorAll('.slide-container').forEach(s => s.classList.remove('active'));
+            document.getElementById('slide' + slideNumber).classList.add('active');
+        }
+
+        function showInfo(title, body) {
+            closeModal();
+            document.getElementById("infoTitle").innerText = title;
+            document.getElementById("infoBox").innerHTML = body;
+            document.getElementById("policyImg").src = policyImages[title] || "";
+            showSlide(1);
+            document.getElementById("infoModal").style.display = "block";
+        }
+
+        function showYearLabel(year) {
+            let left = getPosition(year);
+            let label = document.createElement("div");
+            label.className = "year-label " + (labelToggle % 2 === 0 ? "top" : "bottom");
+            label.style.left = left + "%"; label.innerText = year;
+            document.getElementById("unifiedTimeline").appendChild(label);
+            labelToggle++;
+        }
+
+        function success(el, msg) { el.innerText = msg; el.style.color = "#2ecc71"; }
+        function fail(el, msg) { el.innerText = msg; el.style.color = "#ff6b6b"; }
+        function closeModal() { document.getElementById("modal").style.display = "none"; }
+        function closeInfo() { document.getElementById("infoModal").style.display = "none"; }
+        document.getElementById("answer").addEventListener("keypress", (e) => { if (e.key === "Enter") checkAnswer(); });
+
+        initTimeline();
+    </script>
+</body>
+
+</html>
